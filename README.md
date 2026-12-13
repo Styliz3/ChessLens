@@ -1,27 +1,43 @@
-<img src="icon.png" width="72" alt="">
+<p align="center"><img src="icon.png" alt="" width="68"></p>
+<h1 align="center">ChessLens</h1>
+<p align="center">Local Stockfish cheat for chess.</p>
 
-# ChessLens
+## Download
 
-Local Stockfish cheat for chess.
+**Choose your device** · Version 1.0.3
 
-## Download 1.0.3
+| Your device | Get ChessLens |
+| :--- | :--- |
+| **Android**<br>Android 10 or later | APK pending |
+| **PC or Mac**<br>Chrome or Edge | [**↓ Download PC ZIP**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-PC-1.0.3.zip) |
+| **iPhone or iPad**<br>Safari | [**↓ Download iOS ZIP**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-iOS-1.0.3.zip) |
 
-| Device | Download | Get started |
-| --- | --- | --- |
-| Windows, macOS or Linux | [Chrome or Edge ZIP](https://github.com/Styliz3/ChessLens/raw/refs/heads/main/downloads/ChessLens-PC-1.0.3.zip) | Extract it. Open the extensions page, enable Developer mode and choose **Load unpacked**. Select the folder containing manifest.json. |
-| iPhone or iPad | [Safari ZIP](https://github.com/Styliz3/ChessLens/raw/refs/heads/main/downloads/ChessLens-iOS-1.0.3.zip) | Extract it. Move only ChessLens.user.js into your Userscripts folder. Enable the Safari extension and allow it on Chess.com. |
+[Setup guide (PDF)](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-Setup.pdf) · [All releases](https://github.com/Styliz3/ChessLens/releases)
 
-[Illustrated setup guide](downloads/ChessLens-Setup.pdf) · [SHA-256 checksums](downloads/SHA256SUMS)
+## Installation
 
-Android uses a separate APK. It isn't available here yet.
+<details>
+<summary><strong>PC or Mac</strong> · Install the browser extension</summary>
 
-## Start a session
+1. Extract the ZIP to a folder you can keep. This works on Windows, macOS and Linux.
+2. Open `chrome://extensions` or `edge://extensions`. Turn on **Developer mode**.
+3. Click **Load unpacked** and select the folder containing `manifest.json`.
+4. Refresh Chess.com. Click the knight and choose **Start analysis**. Press **Alt+Shift+L** if the menu is missing.
 
-Refresh Chess.com after installation. Open the knight menu on desktop or Lens in Safari and select **Start analysis**. Keep the board visible. If joining a position in progress, confirm whose turn it is or supply the full FEN.
+</details>
 
-- **PC** — Press Alt+Shift+L if the knight is missing. Keep only one copy of ChessLens enabled.
-- **Safari** — Open [Chess.com with Lens](https://www.chess.com/#chesslens) to bring back the menu. Use Safari rather than the native app.
+<details>
+<summary><strong>iPhone or iPad</strong> · Set up Safari</summary>
 
-Both packages include source and license information. Stockfish is distributed under GPLv3.
+1. Install **Userscripts** by Justin Wasack. Open it to find your scripts folder.
+2. In Files, tap the downloaded ZIP to extract it. Move only `ChessLens.user.js` into that folder.
+3. Enable Userscripts in Safari and allow it on Chess.com.
+4. Open [Chess.com in Safari](https://www.chess.com/#chesslens), refresh, then tap **Lens → Start analysis**. This version runs in Safari, outside the native chess app.
 
-[Report a bug](https://github.com/Styliz3/ChessLens/issues) · [Discord](https://discord.gg/zXYSpA6rD) · [TikTok @logocital](https://www.tiktok.com/@logocital)
+</details>
+
+Keep the board visible. If you start mid-game, confirm whose turn it is or provide the full FEN. Use analysis only where permitted.
+
+[Discord](https://discord.gg/zXYSpA6rD) · [TikTok @logocital](https://www.tiktok.com/@logocital) · [Report a bug](https://github.com/Styliz3/ChessLens/issues)
+
+Packages include source and license information. Stockfish is distributed under GPLv3. [Browser package checksums](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/SHA256SUMS)
