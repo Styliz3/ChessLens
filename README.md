@@ -4,13 +4,13 @@
 
 <h2 align="center"><a href="https://styliz3.github.io/ChessLens/">Download ChessLens</a></h2>
 
-**Choose your device** · Version 1.0.3
+**Choose your device** · PC and iOS 1.0.3.1 · Android 1.0.3
 
 | Your device | Get ChessLens |
 | :--- | :--- |
 | **Android**<br>Android 10 or later | [**↓ Download APK**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-1.0.3.apk) |
-| **PC or Mac**<br>Chrome or Edge | [**↓ Download PC ZIP**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-PC-1.0.3.zip) |
-| **iPhone or iPad**<br>Safari | [**↓ Download iOS ZIP**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-iOS-1.0.3.zip) |
+| **PC or Mac**<br>Chrome or Edge | [**↓ Download PC ZIP**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3.1/ChessLens-PC-1.0.3.1.zip) |
+| **iPhone or iPad**<br>Safari | [**↓ Download iOS ZIP**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3.1/ChessLens-iOS-1.0.3.1.zip) |
 
 [Setup guide (PDF)](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-Setup.pdf) · [All releases](https://github.com/Styliz3/ChessLens/releases)
 
@@ -49,4 +49,4 @@ Keep the board visible. If you start mid-game, confirm whose turn it is or provi
 
 [Discord](https://discord.gg/zXYSpA6rD) · [TikTok @logocital](https://www.tiktok.com/@logocital) · [Report a bug](https://github.com/Styliz3/ChessLens/issues)
 
-Packages include source and license information. Stockfish is distributed under GPLv3. [Browser package checksums](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/SHA256SUMS)
+Packages include source and license information. Stockfish is distributed under GPLv3. [Browser package checksums](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3.1/SHA256SUMS)
