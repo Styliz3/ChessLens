@@ -1,0 +1,32 @@
+name: Refresh iOS downloads for 1.0.3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ios-hints-103.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify iOS packages
+        working-directory: downloads
+        run: |
+          sha256sum --check SHA256SUMS
+          unzip -p ChessLens-iOS-1.0.3.zip ChessLens.user.js | cmp - ChessLens.user.js
+          node --check ChessLens.user.js
+      - name: Update the existing release
+        working-directory: downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v1.0.3 ChessLens-iOS-1.0.3.zip ChessLens.user.js SHA256SUMS --clobber
+          gh release download v1.0.3 -p ChessLens-iOS-1.0.3.zip -p ChessLens.user.js -p SHA256SUMS -D "$RUNNER_TEMP/check"
+          for file in ChessLens-iOS-1.0.3.zip ChessLens.user.js SHA256SUMS; do
+            cmp "$file" "$RUNNER_TEMP/check/$file"
+          done

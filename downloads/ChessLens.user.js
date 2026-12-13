@@ -43,6 +43,7 @@ POSSIBILITY OF SUCH DAMAGE.
 'use strict';
 const desktop=false;
 if(window.top!==window.self)return;
+// iOS hint revision 2 · public version stays 1.0.3
 const marker='chesslens-mobile';
 if(document.getElementById(marker)?.dataset.version==='1.0.3')return;
 const old=document.getElementById(marker);
@@ -3670,9 +3671,17 @@ exports.xoroshiro128 = xoroshiro128;
 
 return exports.Chess})();
 function pieces(n){return n?.shadowRoot?.querySelector('.piece')?n.shadowRoot:n}
+function boards(){
+ const selector='wc-chess-board,chess-board,.board,[data-board],.chess-board';
+ const list=new Set(document.querySelectorAll(selector));
+ for(const host of document.querySelectorAll('wc-chess-board,chess-board,wc-chess-board-wrapper,[data-board],.board-layout-chessboard')){
+  if(host.shadowRoot)for(const child of host.shadowRoot.querySelectorAll(selector))list.add(child)
+ }
+ return list
+}
 function find(){
  let choice=null,score=0;
- for(const n of document.querySelectorAll('wc-chess-board,chess-board,.board,[data-board]')){
+ for(const n of boards()){
   const r=n.getBoundingClientRect();
   if(r.width<150||Math.abs(r.width-r.height)>8||n.closest('[hidden],[aria-hidden="true"]'))continue;
   const visibleWidth=Math.max(0,Math.min(innerWidth,r.right)-Math.max(0,r.left));
@@ -3690,7 +3699,9 @@ function read(el){
  const arr=Array(64).fill('1');let kings='';
  for(const p of pieces(el).querySelectorAll('.piece')){
   const s=p.getAttribute('class')||'',m=s.match(/\b([wb])([rnbqkp])\b/),q=s.match(/\bsquare-([1-8])([1-8])\b/);
-  if(!m||!q||/\b(dragging|animating)\b/.test(s))return '';
+  if(p.closest('[hidden],.promotion-window,.promotion-menu')||p.hidden||getComputedStyle(p).display==='none')continue;
+  if(/\b(dragging|animating)\b/.test(s))return '';
+  if(!m||!q)return '';
   const i=(8-q[2])*8+Number(q[1])-1;if(arr[i]!=='1')return '';
   if(m[2]==='k')kings+=m[1];arr[i]=m[1]==='w'?m[2].toUpperCase():m[2]
  }
@@ -3734,7 +3745,7 @@ function confirmFen(fen){
 }
 $('white').onclick=()=>confirmFen(stable+' w - - 0 1');$('black').onclick=()=>confirmFen(stable+' b - - 0 1');
 $('load').onclick=()=>confirmFen($('fen').value.trim());
-const flip=()=>cfg.view==='auto'?(board.classList.contains('flipped')||board.getAttribute('orientation')==='black'||board.hasAttribute('flipped')&&board.getAttribute('flipped')!=='false'):cfg.view==='b';
+const flip=()=>cfg.view==='auto'?(!!board.closest('.flipped,[data-orientation=black],[data-flipped=true]')||!!board.getRootNode().host?.closest('.flipped,[orientation=black]')||board.getAttribute('orientation')==='black'||board.hasAttribute('flipped')&&board.getAttribute('flipped')!=='false'):cfg.view==='b';
 function center(s){const a=(s.charCodeAt(0)-97)*100+50,b=(8-Number(s[1]))*100+50;return flip()?[800-a,800-b]:[a,b]}
 function draw(){
  const colors=cfg.count===1?['#ffc35b']:cfg.count===2?['#ffc35b','#ff6a60']:['#ffc35b','#5cadff','#ff6a60'];
@@ -3746,6 +3757,13 @@ function draw(){
   const arrow='<circle cx="'+a+'" cy="'+b+'" r="34" fill="'+c+'" fill-opacity=".18" stroke="#241c16" stroke-width="5"/><circle cx="'+a+'" cy="'+b+'" r="34" stroke="'+c+'" stroke-width="3" fill="none"/><path data-arrow="1" transform="translate('+x+' '+y+') rotate('+angle+')" d="M30 -'+w+' H'+(len-27)+' V-14 L'+(len-4)+' 0 L'+(len-27)+' 14 V'+w+' H30 Q22 0 30 -'+w+'Z" fill="'+c+'" stroke-linejoin="round" stroke="#241c16" stroke-width="2.4"/>';
   html='<g opacity="'+(i?'.83':'1')+'">'+mark+(cfg.hint?'':arrow)+'</g>'+html
  });svg.innerHTML=html;align()
+}
+// Safari can replace the board node mid-search. Reuse an identical position only for display.
+function adopt(el){
+ if(auto.checked||!board||!el||el===board||!raw||read(el)!==raw)return false;
+ const old=board;board=el;
+ if(lastFlip!==undefined&&lastFlip!==flip()){board=old;return false}
+ return true
 }
 function current(id){return generation===id&&active&&!document.hidden&&path===location.pathname&&board?.isConnected&&stable===read(board)&&flip()===lastFlip}
 function botMove(id,m){
@@ -3787,13 +3805,39 @@ function newWorker(){
  root.append(frame);
  return proxy
 }
+// Only for manual hints when Safari cannot run the bundled engine.
+// Evaluate each legal move against the opponent's strongest one-ply material reply.
+function localHint(id){
+ if(!current(id)||find()!==board){clear();return}
+ const values={p:100,n:320,b:330,r:500,q:900,k:0};
+ const gain=m=>(values[m.captured]||0)+(m.promotion?values[m.promotion]-100:0);
+ const moves=game.moves({verbose:true});
+ let best=null,high=-Infinity;
+ for(const m of moves){
+  const next=new Chess(m.after),replies=next._moves({legal:true});
+  const center=s=>7-Math.abs(s.charCodeAt(0)-100.5)-Math.abs(+s[1]-4.5);
+  let score=gain(m)-replies.reduce((worst,r)=>Math.max(worst,gain(r)),0);
+  score+=(center(m.to)-center(m.from))*(m.piece==='n'?5:2)+(next.inCheck()?10:0);
+  if(!replies.length)score=next.inCheck()?100000:0;
+  if(score>high){high=score;best=m}
+ }
+ if(!best||!current(id))return stopAuto('Board changed. Tap Rescan.');
+ results=[best];draw();
+ $('lines').textContent=cfg.hint?'From '+best.from:best.san;
+ status('Basic hint · Stockfish unavailable. Rescan to retry.','#efbb70')
+}
 function analyze(){
  const id=generation,lines=new Map(),elo=cfg.count===1?cfg.elo:0;
  started=true;status('Analyzing…');
- function fail(){if(generation===id)stopAuto('Stockfish unavailable. Reload the page and tap Rescan.')}
+ function fail(){
+  if(generation!==id||results.length)return;
+  clearTimeout(deadline);worker?.terminate();worker=null;
+  if(auto.checked||desktop)return stopAuto('Stockfish unavailable. Reload the page and tap Rescan.');
+  localHint(id)
+ }
  try{worker=newWorker()}catch{return fail()}
- const w=worker,send=s=>w.postMessage(s);
- deadline=setTimeout(fail,cfg.ms+11500);w.onerror=fail;
+ const w=worker,send=s=>{if(worker===w)try{w.postMessage(s)}catch{fail()}};
+ deadline=setTimeout(fail,cfg.ms+6000);w.onerror=w.onmessageerror=fail;
  w.onmessage=({data:s})=>{
   if(worker!==w||generation!==id||typeof s!=='string')return;
   if(s==='failed')return fail();
@@ -3806,10 +3850,11 @@ function analyze(){
    if(m){let row=lines.get(+m[1])||[];row[+m[2]-1]={uci:m[5],unit:m[3],score:+m[4]};lines.set(+m[1],row)}
   }else if(s.startsWith('bestmove ')){
    clearTimeout(deadline);w.terminate();worker=null;
-   if(!current(id)||find()!==board){clear();return}
+   const live=find();if(board!==live)adopt(live);
+   if(!current(id)||live!==board){clear();return}
    const rows=[...lines.values()].reverse(),best=s.split(' ')[1],legal=game.moves({verbose:true});
    let picks=rows.find(a=>a.filter(Boolean).length>=cfg.count)||rows[0]||[];
-   if(cfg.count===1)picks=[picks.find(r=>r?.uci===best)||{uci:best}];
+   if(cfg.count===1||!picks.some(Boolean))picks=[picks.find(r=>r?.uci===best)||{uci:best}];
    const value=r=>r.unit==='mate'?Math.sign(r.score)*(100000-Math.abs(r.score)):r.score;
    const seen=new Set();
    for(const r of picks.filter(Boolean)){
@@ -3822,7 +3867,7 @@ function analyze(){
     score.textContent=cfg.hint||!r.unit?'':r.unit==='mate'?'M'+r.score:(r.score>0?'+':'')+(r.score/100).toFixed(2);
     el.append(label,score);$('lines').append(el)
    }
-   if(!results.length)return stopAuto('No legal line found. Tap Rescan.');
+   if(!results.length)return fail();
    draw();status((game.turn()==='w'?'White':'Black')+' to move'+(game.inCheck()?' · Check':''),'#75d69c');
    if(auto.checked)moveTimer=setTimeout(()=>botMove(id,results[0]),cfg.delay*1000)
   }
@@ -3838,7 +3883,7 @@ function tick(){
  route();
  if(document.hidden||!active)return;
  const el=find();
- if(board!==el){if(board&&auto.checked){stopAuto('Board changed. Auto Play stopped.');return}if(el&&board&&board!==el)game=null;board=el;clear();missing=0;$('ask').hidden=true;raw=stable='';position()}
+ if(board!==el&&!adopt(el)){if(board&&auto.checked){stopAuto('Board changed. Auto Play stopped.');return}if(el&&board&&board!==el)game=null;board=el;clear();missing=0;$('ask').hidden=true;raw=stable='';position()}
  const s=read(board);
  if(s!==raw){clear();raw=s;changed=performance.now();$('ask').hidden=true;status('Reading board…')}
  if(!s){
@@ -3862,7 +3907,7 @@ function tick(){
  if(started)return;
  if(game.isGameOver()){pause(game.isCheckmate()?'Checkmate':'Draw');open(true);return}
  const side=cfg.side==='auto'?(flip()?'b':'w'):cfg.side;
- if(mode()!=='analysis'&&game.turn()!==side){started=true;status('Opponent to move');return}
+ if(mode()!=='analysis'&&game.turn()!==side){started=true;status('Opponent to move · check Play as and Board bottom if reversed.');$('label').textContent='Their turn';position();return}
  analyze()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(auto.checked)pause();else clear()}else{mount();layout()}});
