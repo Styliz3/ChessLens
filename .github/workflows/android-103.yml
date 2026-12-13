@@ -1,0 +1,45 @@
+name: Publish Android build 37
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-103.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fadec12ff1dd27650ec01b47f5361c4f0c22ef4b
+          persist-credentials: false
+      - name: Verify the original signed file
+        run: |
+          cat apk/part?? > ChessLens-1.0.3.apk
+          echo '0a66a397cddcc44f97f73a96b75f159cdc1a0b4b1baddeb228560705c75dd63c  ChessLens-1.0.3.apk' | sha256sum --check
+      - name: Attach Android and update download links
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v1.0.3 ChessLens-1.0.3.apk
+          cat > notes.md <<'END'
+          ## Download
+          
+          **Choose your device** · Version 1.0.3
+          
+          | Your device | Get ChessLens |
+          | :--- | :--- |
+          | **Android**<br>Android 10 or later | [**↓ Download APK**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-1.0.3.apk) |
+          | **PC or Mac**<br>Chrome or Edge | [**↓ Download PC ZIP**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-PC-1.0.3.zip) |
+          | **iPhone or iPad**<br>Safari | [**↓ Download iOS ZIP**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-iOS-1.0.3.zip) |
+          
+          [Setup guide (PDF)](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-Setup.pdf) · [All releases](https://github.com/Styliz3/ChessLens/releases)
+          
+          Use the links above to get the right file. The source code archives below are for developers.
+          
+          **Android build 37** shows arrows automatically on every confirmed player turn with Auto Play off. No extra tap is needed.
+          END
+          gh release edit v1.0.3 --notes-file notes.md
+          if [ "$(gh api repos/Styliz3/ChessLens/git/ref/heads/stage-apk-103-37 --jq .object.sha)" = "fadec12ff1dd27650ec01b47f5361c4f0c22ef4b" ]; then
+            gh api --method DELETE repos/Styliz3/ChessLens/git/refs/heads/stage-apk-103-37
+          fi
