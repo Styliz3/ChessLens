@@ -4,11 +4,11 @@
 
 <h2 align="center"><a href="https://styliz3.github.io/ChessLens/">Download ChessLens</a></h2>
 
-**Choose your device** · PC and iOS 1.0.3.1 · Android 1.0.3
+**Choose your device** · PC and iOS 1.0.3.1 · Android 1.0.4 Beta 3
 
 | Your device | Get ChessLens |
 | :--- | :--- |
-| **Android**<br>Android 10 or later | [**↓ Download APK**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-1.0.3.apk) |
+| **Android**<br>Android 10 or later | [**↓ Download 1.0.4 Beta 3**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.4-beta3/ChessLens-1.0.4-beta3.apk)<br>[Stable APK 1.0.3](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-1.0.3.apk) |
 | **PC or Mac**<br>Chrome or Edge | [**↓ Download PC ZIP**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3.1/ChessLens-PC-1.0.3.1.zip) |
 | **iPhone or iPad**<br>Safari | [**↓ Download iOS ZIP**](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3.1/ChessLens-iOS-1.0.3.1.zip) |
 
@@ -21,7 +21,7 @@
 
 1. Open the APK from Downloads and tap **Install** or **Update**.
 2. Open ChessLens and allow it to display over other apps so it can draw arrows.
-3. Tap **Start** and approve screen sharing so ChessLens can read the board. Leave Auto Play off for arrows only. Accessibility is optional for manual play.
+3. Tap **Start session** and approve screen sharing so ChessLens can read the board. Leave Auto Play off for arrows only. Accessibility is optional for manual play.
 
 </details>
 
