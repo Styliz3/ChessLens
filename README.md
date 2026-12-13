@@ -2,7 +2,7 @@
 
 # ChessLens
 
-Local Stockfish analysis for chess practice. Use only where assistance is permitted. Independent of Chess.com.
+Local Stockfish cheat for chess.
 
 ## Download 1.0.3
 
