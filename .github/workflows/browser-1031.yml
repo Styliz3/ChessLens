@@ -1,0 +1,35 @@
+name: Publish ChessLens browser packages 1.0.3.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/browser-1031.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check packages and publish
+        working-directory: downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS
+          unzip -p ChessLens-iOS-1.0.3.1.zip ChessLens.user.js | cmp - ChessLens.user.js
+          unzip -p ChessLens-PC-1.0.3.1.zip lens.js | node --check
+          node --check ChessLens.user.js
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          [Choose your device](https://styliz3.github.io/ChessLens/)
+
+          Browser update for Chrome, Edge and Safari. Replace your previous extension files or userscript, then reload the tab. Enable only one copy.
+
+          Auto Play is opt-in and its controls now appear sitewide. Only use it against computer opponents. Chess.com prohibits engine assistance in matches against other players. Changing pages stops Auto Play.
+
+          [Android remains on 1.0.3](https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-1.0.3.apk).
+          NOTES
+          gh release create v1.0.3.1 --target "$GITHUB_SHA" --title "ChessLens 1.0.3.1" --notes-file "$RUNNER_TEMP/notes.md" ChessLens-PC-1.0.3.1.zip ChessLens-iOS-1.0.3.1.zip ChessLens.user.js SHA256SUMS ChessLens-Setup.pdf

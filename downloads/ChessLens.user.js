@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ChessLens Mobile
 // @namespace    ChessLens.logocital
-// @version      1.0.3
+// @version      1.0.3.1
 // @description  Site-wide ChessLens menu and local Stockfish for supported chessboards
 // @author       @logocital
 // @match        https://*.chess.com/*
@@ -51,7 +51,7 @@ if(old)old.remove();
 const host=document.createElement('div');
 host.id=marker;host.dataset.version='1.0.3';
 const root=host.attachShadow({mode:'closed'});
-const mode=()=>location.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]+)?\/)?(play\/computer|analysis)(?:\/|$)/i)?.[1]?.toLowerCase() || 'board';
+// Modified 2026-12-13: use the same controls on every Chess.com page.
 const html=`
 <style>
 *{box-sizing:border-box;font:inherit;letter-spacing:normal}
@@ -123,7 +123,7 @@ details+details{margin-top:5px}
 
 <div id="ask" hidden><div class="row"><button id="white">White to move</button><button id="black">Black to move</button></div><small>These choices assume no castling or en passant. For exact rights use a FEN below.</small></div>
 <div class="row"><button id="run">Start analysis</button><button id="scan">Rescan</button></div><div id="lines" aria-live="polite"></div>
-<label id="sideRow">Play as<select id="side"><option value="auto">Bottom side</option><option value="w">White</option><option value="b">Black</option></select></label>
+<label id="sideRow">Auto Play as<select id="side"><option value="auto">Bottom side</option><option value="w">White</option><option value="b">Black</option></select></label>
 <label>Suggestions<select id="count"><option value="1">One arrow</option><option value="2">Two arrows</option><option value="3">Three arrows</option></select></label>
 <label>Piece only<input type="checkbox" id="hint"></label>
 <details><summary>Analysis settings</summary>
@@ -136,9 +136,9 @@ details+details{margin-top:5px}
 <div class="row"><small>Stockfish 19 Lite</small><button id="load">Use FEN</button></div>
 </details>
 <details id="bot"><summary>Auto Play</summary>
-<label>Play against computer<input id="auto" type="checkbox"></label>
+<label>Enable Auto Play<input id="auto" type="checkbox"></label>
 <label>Delay <output id="delayVal"></output><input id="delay" min="0.5" max="6" step=".5" type="range"></label>
-<small>Tap Stop to end Auto Play. If a move is rejected, play it manually.</small></details>
+<small>Only enable where permitted. Tap Stop to end Auto Play. If a move is rejected, play it manually.</small></details>
 </div>
 <details id="help"><summary>Help &amp; recovery</summary>
 <p>Keep the whole board visible. If the arrows are reversed, set Board bottom under Analysis settings.</p>
@@ -227,7 +227,7 @@ for(const [id,dest] of [['discord','https://discord.gg/zXYSpA6rD'],['tiktok','ht
 $('close').onclick=()=>open(false);
 $('run').onclick=()=>active?pause():start();
 $('scan').onclick=()=>{game=null;raw=stable='';$('ask').hidden=true;start()};
-auto.onchange=()=>{if(mode()==='play/computer'&&auto.checked)start();else pause()};
+auto.onchange=()=>{if(auto.checked)start();else pause()};
 for(let i=1350;i<=2850;i+=50)$('elo').add(new Option(i+' Elo',String(i)));
 function applySettings(data){
  for(const key of Object.keys(cfg)){
@@ -272,8 +272,6 @@ function route(){
  if(path===location.pathname)return;
  const resume=active&&!auto.checked;
  path=location.pathname;game=board=null;stable=raw='';missing=0;$('ask').hidden=true;
- $('sideRow').hidden=mode()==='analysis';
- $('bot').hidden=mode()!=='play/computer';
  pause('Open a board, then start analysis.');
  $('run').textContent='Start analysis';
  if(resume){
@@ -3767,7 +3765,7 @@ function adopt(el){
 }
 function current(id){return generation===id&&active&&!document.hidden&&path===location.pathname&&board?.isConnected&&stable===read(board)&&flip()===lastFlip}
 function botMove(id,m){
- const ok=()=>current(id)&&auto.checked&&mode()==='play/computer';
+ const ok=()=>current(id)&&auto.checked;
  const halt=()=>{if(generation===id)stopAuto('Move not confirmed. Play it manually.')};
  function tap(square){
   if(!ok())return false;
@@ -3784,7 +3782,7 @@ function botMove(id,m){
  moveTimer=setTimeout(()=>{
   if(!tap(m.to))return halt();
   if(m.promotion)moveTimer=setTimeout(()=>{
-   if(id!==generation||!auto.checked||mode()!=='play/computer'||document.hidden)return;
+   if(id!==generation||!auto.checked||path!==location.pathname||document.hidden)return;
    const choice=board.querySelector('.promotion-piece.'+m.color+m.promotion);
    if(choice&&choice.getClientRects().length)choice.click()
   },100);
@@ -3907,7 +3905,7 @@ function tick(){
  if(started)return;
  if(game.isGameOver()){pause(game.isCheckmate()?'Checkmate':'Draw');open(true);return}
  const side=cfg.side==='auto'?(flip()?'b':'w'):cfg.side;
- if(mode()!=='analysis'&&game.turn()!==side){started=true;status('Opponent to move · check Play as and Board bottom if reversed.');$('label').textContent='Their turn';position();return}
+ if(auto.checked&&game.turn()!==side){started=true;status('Opponent to move · check Play as and Board bottom if reversed.');$('label').textContent='Their turn';position();return}
  analyze()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(auto.checked)pause();else clear()}else{mount();layout()}});
