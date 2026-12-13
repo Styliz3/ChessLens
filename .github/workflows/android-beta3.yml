@@ -1,0 +1,31 @@
+name: Publish Android 1.0.4 Beta 3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-beta3.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9d5675fb2e96ac45b1ce069c9286240d613b2418
+          persist-credentials: false
+      - name: Restore and verify signed APK
+        run: |
+          curl -fsSL --retry 3 'https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-1.0.3.apk' -o stable.apk
+          python3 reconstruct.py
+          echo 'db3d76a4f49d70cc2c4bb0c6504ea4585ea302ab4b205b88adbe759045dae292  ChessLens-1.0.4-beta3.apk' > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Publish prerelease and check the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.4-beta3 --prerelease --target "$GITHUB_SHA" --title "ChessLens 1.0.4 Beta 3 for Android" --notes-file notes.md ChessLens-1.0.4-beta3.apk SHA256SUMS
+          gh release download v1.0.4-beta3 -p '*.apk' -D "$RUNNER_TEMP/verify"
+          cmp ChessLens-1.0.4-beta3.apk "$RUNNER_TEMP/verify/ChessLens-1.0.4-beta3.apk"
+          if [ "$(gh api repos/Styliz3/ChessLens/git/ref/heads/stage-beta3-40 --jq .object.sha)" = "9d5675fb2e96ac45b1ce069c9286240d613b2418" ]; then
+            gh api --method DELETE repos/Styliz3/ChessLens/git/refs/heads/stage-beta3-40
+          fi
