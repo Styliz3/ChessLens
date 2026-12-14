@@ -1,9 +1,11 @@
 {
-  "pc": "1.0.3.1",
-  "ios": "1.0.3.1",
+  "pc": "1.0.4.1",
+  "ios": "1.0.4.1",
   "android": {
-    "version": "1.0.4-beta3",
-    "code": 40
+    "version": "1.0.4.1",
+    "code": 43,
+    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.4.1/ChessLens-1.0.4.1.apk",
+    "sha256": "0b33bdb69db6c0ab92b1bf7e2848bf3a3cdee7cf4a5e1ba5769411d2188aaf02"
   },
   "androidTest": {
     "version": "1.0.4-beta3",
