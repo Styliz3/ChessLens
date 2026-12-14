@@ -1,0 +1,32 @@
+name: Publish free ChessLens 1.0.4.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-1041.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assemble and verify free downloads
+        working-directory: downloads/1.0.4.1
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://github.com/Styliz3/ChessLens/releases/download/v1.0.4-beta3/ChessLens-1.0.4-beta3.apk -o base.apk
+          python3 assemble.py
+          sha256sum --check SHA256SUMS
+          unzip -tq ChessLens-1.0.4.1.apk
+          unzip -p ChessLens-PC-1.0.4.1.zip lens.js | node --check
+          unzip -p ChessLens-iOS-1.0.4.1.zip ChessLens.user.js | node --check
+      - name: Publish verified files
+        working-directory: downloads/1.0.4.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.4.1 --target "$GITHUB_SHA" --title "ChessLens 1.0.4.1" --notes "Free builds for Android, Chrome or Edge and Safari Userscripts. Android installs separately from Beta 3 and uses version code 43. Browser updates require replacing the files and reloading. Use assistance only in permitted practice." ChessLens-1.0.4.1.apk ChessLens-PC-1.0.4.1.zip ChessLens-iOS-1.0.4.1.zip SHA256SUMS
