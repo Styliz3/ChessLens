@@ -59,6 +59,7 @@ button{color:inherit;font:inherit;font-size:14px;cursor:pointer;background:none;
 button:hover{color:var(--gold)}
 footer nav{flex-wrap:wrap;justify-content:center}
 body{background:#111516;--border:#303737;--sub:#b9c3c0;--gold:#ffcf86}header{height:72px}.hero h1{font-size:clamp(36px,5.25vw,60px);text-wrap:balance}.hero svg{max-width:164px;transform:none}.grid{align-items:stretch}article{background:#191f20;border-radius:20px}.get{border-radius:14px}.top{margin-bottom:14px}#pro{margin-top:24px;padding:clamp(20px,4vw,36px);border:1px solid #3c5a50;border-radius:20px;background:linear-gradient(115deg,#1d342e,#16221f);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px}#pro small{color:#9fe2c9}#pro h2{font-size:30px;margin:5px 0}#pro strong{font-size:26px;letter-spacing:-.03em}#pro p{font-size:15px}#pro ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0 0}#pro li{color:#e2eee9;border:1px solid #456158;border-radius:8px;font-size:13px;padding:5px 10px}
+#pro{align-items:flex-start;gap:32px}#pro .benefits{flex:1.2 1 310px;min-width:0}#pro .purchase{flex:1 1 285px;min-width:0;background:#101b19;border:1px solid #38554d;border-radius:16px;padding:20px}#pro p+p,#pro .terms{margin-top:14px}#pro .terms{font-size:13px;color:#a6bcb5}#pro .contact{display:block;color:#0c2821;background:#a2e3c9;border-radius:11px;padding:13px 10px;text-align:center;text-decoration:none;font-size:15px;font-weight:650;margin:16px 0}#pro .purchase strong{color:#ffcf86}#pro .purchase b{color:#f5fff9}@media(max-width:500px){#pro .purchase{padding:15px}#pro{gap:20px}}
 </style></head>
 <body>
 <header><div class="brand"><img src="icon.png" alt="" width="38" height="38">ChessLens</div><nav><a href="https://github.com/Styliz3/ChessLens/releases">Releases</a><a href="https://discord.gg/zXYSpA6rD">Discord</a></nav></header>
@@ -96,7 +97,19 @@ body{background:#111516;--border:#303737;--sub:#b9c3c0;--gold:#ffcf86}header{hei
 <a class="get" data-platform="ios" href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.4.1/ChessLens-iOS-1.0.4.1.zip">Download iOS ZIP</a>
 <details><summary>Install or update Safari hints</summary><ol><li>Lens checks for updates. Tap the reminder to download a new ZIP.</li><li>Install <b>Userscripts</b> by Justin Wasack. Open it to find the scripts folder.</li><li>Tap the ZIP in Files to extract it. Move only <b>ChessLens.user.js</b> into that folder. Replace your old script and keep only one copy enabled.</li><li>Enable Userscripts in Safari and allow it on Chess.com.</li><li>Refresh Chess.com in Safari. Tap <b>Lens → Start analysis</b>. Turn off <b>Piece only</b> to see arrows. This version runs in Safari only.</li></ol></details></article>
 </div>
-<section id="pro" aria-labelledby="proTitle"><div><small>Coming soon</small><h2 id="proTitle">ChessLens Pro</h2><p>One lifetime license. Use it on one installation at a time.</p><ul><li>Android</li><li>PC &amp; Mac</li><li>iPhone &amp; iPad</li></ul></div><div><strong>€5–€6</strong><p>Planned one-time price</p></div></section>
+<section id="pro" aria-labelledby="proTitle">
+<div class="benefits"><small>Private downloads</small>
+<h2 id="proTitle">ChessLens Pro</h2>
+<p>Keep practicing against a bot. Auto Grind looks for a replay after a game ends and resumes when it recognizes a fresh board. Some result screens still need a manual choice.</p>
+<p>On Android, Pro also unlocks the Style editor for your accent color, wallpaper and floating button, plus a game limit for Auto Grind.</p>
+<ul><li>Android</li><li>PC &amp; Mac</li><li>iPhone &amp; iPad · Safari</li></ul>
+<p class="terms">One active installation and public IP. Online verification required. Release your license before switching devices.</p></div>
+<div class="purchase"><strong>€5 lifetime</strong><p>One payment. No subscription.</p>
+<a class="contact" href="https://discord.gg/zXYSpA6rD">Join Discord to contact styliz3 ↗</a>
+<p>DM <b>styliz3</b> before buying. We’ll send the G2A listing privately. A €4 Steam gift card counts as full payment if it can be redeemed in Finland. Check that the Europe listing includes Finland and review the checkout total.</p>
+<p>After payment is verified, styliz3 will DM your lifetime key and private download. Never post codes publicly.</p>
+<p class="terms">This is a private exchange. Steam does not process this purchase. Read <a href="https://help.steampowered.com/en/faqs/view/09A1-E754-1D86-DDC9">Steam’s gift card warning</a> first.</p></div>
+</section>
 <p class="help">Need help? <a href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-Setup.pdf">Open the illustrated guide</a></p>
 </main>
 <footer><nav><a href="https://github.com/Styliz3/ChessLens">GitHub</a><a href="https://www.tiktok.com/@logocital">TikTok</a><a href="https://github.com/Styliz3/ChessLens/issues">Support</a><button id="privacy" hidden>Analytics settings</button></nav></footer>
