@@ -53,10 +53,10 @@ footer nav{flex-wrap:wrap;justify-content:center}
 body{background:#111516;--border:#303737;--sub:#b9c3c0;--gold:#ffcf86}header{height:72px}.hero h1{font-size:clamp(36px,5.25vw,60px);text-wrap:balance}.hero svg{max-width:164px;transform:none}.grid{align-items:stretch}article{background:#191f20;border-radius:20px}.get{border-radius:14px}.top{margin-bottom:14px}#pro{margin-top:24px;padding:clamp(20px,4vw,36px);border:1px solid #3c5a50;border-radius:20px;background:linear-gradient(115deg,#1d342e,#16221f);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px}#pro small{color:#9fe2c9}#pro h2{font-size:30px;margin:5px 0}#pro strong{font-size:26px;letter-spacing:-.03em}#pro p{font-size:15px}#pro ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0 0}#pro li{color:#e2eee9;border:1px solid #456158;border-radius:8px;font-size:13px;padding:5px 10px}
 #pro{align-items:flex-start;gap:32px}#pro .benefits{flex:1.2 1 310px;min-width:0}#pro .purchase{flex:1 1 285px;min-width:0;background:#101b19;border:1px solid #38554d;border-radius:16px;padding:20px}#pro p+p,#pro .terms{margin-top:14px}#pro .terms{font-size:13px;color:#a6bcb5}#pro .contact{display:block;color:#0c2821;background:#a2e3c9;border-radius:11px;padding:13px 10px;text-align:center;text-decoration:none;font-size:15px;font-weight:650;margin:16px 0}#pro .purchase strong{color:#ffcf86}#pro .purchase b{color:#f5fff9}@media(max-width:500px){#pro .purchase{padding:15px}#pro{gap:20px}}
 #configs{display:flex;align-items:center;gap:22px;flex-wrap:wrap;border:1px solid var(--border);border-radius:20px;margin-top:24px;padding:clamp(20px,4vw,36px);background:#191f20}#configs>div:first-child{flex:2 1 330px}#configs h2{margin:5px 0 10px}#configs p{font-size:15px;line-height:1.55}#configs .sample{background:#121718;border-radius:16px;padding:20px;flex:1 1 218px;min-width:0}#configs .sample p{margin:5px 0 14px}#configs .example{color:var(--gold);font-size:15px;font-weight:650}#configs details p{margin-top:10px}
-[hidden]{display:none!important}#entry{width:min(440px,100%);margin:10vh auto}input,button{box-sizing:border-box;width:100%;border-radius:12px;padding:15px;font:inherit}input{border:1px solid var(--border);background:#101615;margin:10px 0 16px}button{background:var(--gold);color:#171410;font-weight:700;cursor:pointer;border:none}#error{color:#ffb6a3}#lock{width:auto;padding:9px 16px}article .get{margin:12px 0}article .free{color:var(--gold);background:transparent;border:1px solid var(--border)}.badge{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:2px}h1{line-height:1.13}#entry h1{font-size:38px;margin:12px 0}p{color:var(--sub)}
+[hidden]{display:none!important}#entry{width:min(440px,100%);margin:10vh auto}input,button{box-sizing:border-box;width:100%;border-radius:12px;padding:15px;font:inherit}input{border:1px solid var(--border);background:#101615;margin:10px 0 16px}button{background:var(--gold);color:#171410;font-weight:700;cursor:pointer;border:none}#error{color:#ffb6a3}#lock{width:auto;padding:9px 16px}article .get{margin:12px 0}article .free{color:var(--gold);background:transparent;border:1px solid var(--border)}.badge{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:2px}h1{line-height:1.13}.get{width:100%;font:inherit;cursor:pointer}#entry h1{font-size:38px;margin:12px 0}p{color:var(--sub)}
 </style></head><body><header><div class="brand"><img src="icon.png" alt="" width="38" height="38">ChessLens</div><nav><a href="./">Public releases</a></nav></header>
-<main><form id="entry"><div class="badge">PRIVATE PREVIEW</div><h1>Early access</h1><p>Select the ZIP directly or choose a .clp file, then enter your password. Both stay on this device.</p><label for="catalog">Private download catalog (.zip or .clp)</label><input id="catalog" type="file" accept=".zip,.clp,application/zip,application/octet-stream" required><label for="pass">Access password</label><input id="pass" autocomplete="current-password" type="password" required><button>Unlock downloads →</button><p id="error" role="alert"></p></form>
-<section id="releases" hidden><div class="hero"><div><div class="badge">EARLY ACCESS</div><h1>Preview builds</h1><p>Pro 1.0.4.5 adds Club Reader and improves license recovery. Free remains on 1.0.4.4.</p></div><button id="lock">Lock</button></div><div class="grid" id="cards"></div><p>These links open the owner’s private Library. Pro requires an active license. Android 1.0.4.5 updates the 1.0.4.4 Pro preview in place.</p></section></main>
+<main><form id="entry"><div class="badge">PRIVATE PREVIEW</div><h1>Early access</h1><p>Select the team ZIP without extracting it, then enter the team password. Files are unlocked on this device. Older owner catalogs still work.</p><label for="catalog">Team ZIP or owner catalog</label><input id="catalog" type="file" accept=".zip,.clp,application/zip,application/octet-stream" required><label for="pass">Access password</label><input id="pass" autocomplete="current-password" type="password" required><button>Unlock downloads →</button><p id="error" role="alert"></p></form>
+<section id="releases" hidden><div class="hero"><div><div class="badge">EARLY ACCESS</div><h1>Preview builds</h1><p id="edition"></p></div><button id="lock">Lock</button></div><div class="grid" id="cards"></div><p id="note"></p></section></main>
 <script>
 const $=id=>document.getElementById(id);
 async function catalogText(file){
@@ -87,24 +87,73 @@ async function catalogText(file){
  if(offset!==size)throw Error();
  return decode(out)
 }
+let epoch=0;
+const urls=[];
+function clearCards(){
+ epoch++;
+ for(const url of urls)URL.revokeObjectURL(url);
+ urls.length=0;$('cards').replaceChildren()
+}
+async function teamHeader(file){
+ const h=await file.slice(0,4200).arrayBuffer(),v=new DataView(h);
+ const start=v.getUint32(0,true)===0x04034b50?30+v.getUint16(26,true)+v.getUint16(28,true):0;
+ if(new TextDecoder().decode(h.slice(start,start+8))!=='CLTEAM01')throw Error();
+ const length=v.getUint32(start+8,true);
+ if(length>4084||length<45)throw Error();
+ return {start,bytes:new Uint8Array(h,start+12,length)}
+}
+async function buildBlob(file,key,start,entry){
+ const [name,offset,size]=entry;
+ if(!/^ChessLens-Pro-(?:(?:PC|iOS)-)?1\.0\.4\.6\.(?:apk|zip)$/.test(name)||!Number.isSafeInteger(offset)||offset<4096||!Number.isSafeInteger(size)||size<1||size>150000000)throw Error();
+ let pos=start+offset,parts=[];
+ for(let left=size;left>0;left-=4194304){
+  const n=Math.min(left,4194304)+28;
+  const block=await file.slice(pos,pos+n).arrayBuffer();
+  if(block.byteLength!==n)throw Error();
+  parts.push(new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:block.slice(0,12)},key,block.slice(12))]));
+  pos+=n
+ }
+ return new Blob(parts,{type:name.endsWith('.apk')?'application/vnd.android.package-archive':'application/zip'})
+}
+function teamCard(card,file,key,start,entry){
+ const button=document.createElement('button'),version=epoch;
+ button.className='get';button.textContent='Prepare Pro · '+Math.ceil(entry[2]/1048576)+' MB';
+ button.onclick=async()=>{
+  button.disabled=true;button.textContent='Preparing…';
+  try{
+   const blob=await buildBlob(file,key,start,entry);
+   if(version!==epoch)return;
+   const a=document.createElement('a');a.className='get';a.href=URL.createObjectURL(blob);urls.push(a.href);
+   a.download=entry[0];a.textContent='Save '+(a.download.endsWith('.apk')?'APK':'ZIP')+' ↓';button.replaceWith(a)
+  }catch{button.textContent='Read failed · Retry';button.disabled=false}
+ };
+ card.append(button)
+}
 $('entry').onsubmit=async e=>{
  e.preventDefault();$('error').textContent='';
- let bytes;
- try{bytes=Uint8Array.from(atob(await catalogText($('catalog').files[0])),c=>c.charCodeAt(0))}
- catch{$('error').textContent='Could not read the catalog. Choose ChessLens-Downloads.zip or extract it and select the .clp file.';return}
+ let bytes,start;
+ const bundle=$('catalog').files[0];
+ try{if(bundle.size>1048576)({bytes,start}=await teamHeader(bundle));else bytes=Uint8Array.from(atob(await catalogText($('catalog').files[0])),c=>c.charCodeAt(0))}
+ catch{$('error').textContent='Could not read the catalog. Select the original team ZIP or an owner catalog.';return}
  try{
  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode($('pass').value.trim()),'PBKDF2',false,['deriveKey']);
  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes.slice(0,16),iterations:600000},base,{name:'AES-GCM',length:256},false,['decrypt']);
  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},key,bytes.slice(28));
- const files=JSON.parse(new TextDecoder().decode(data));$('pass').value='';$('catalog').value='';$('cards').replaceChildren();
+ const files=JSON.parse(new TextDecoder().decode(data));$('pass').value='';$('catalog').value='';clearCards();
+ const team=start!==undefined;
+ $('edition').textContent=team?'Pro 1.0.4.6 · Team testing':'Owner catalog · Pro 1.0.4.5 and Free 1.0.4.4';
+ $('note').textContent=team?'Choose Prepare, then Save. A valid Pro license is required in the app. Keep these test builds private.':'Owner downloads require your personal Library account.';
  for(const [name,type,detail] of [['Android','.apk','ARM64 · Android 10+'],['PC','-PC-','Chrome and Edge · ZIP'],['iOS','-iOS-','Safari Userscripts · ZIP']]){
  const card=document.createElement('article');card.innerHTML='<h2>'+name+'</h2><p>'+detail+'</p>';
- for(const [file,id] of files.filter(x=>x[0].includes(type))){
+ for(const entry of files.filter(x=>x[0].includes(type))){
+ if(team){teamCard(card,bundle,key,start,entry);continue}
+ const [file,id]=entry;
+ if(!/^libfile_[a-z0-9]+$/i.test(id))throw Error();
  const a=document.createElement('a'),pro=file.includes('-Pro-');a.className='get'+(pro?'':' free');a.textContent=pro?'Pro 1.0.4.5 ↗':'Free 1.0.4.4 ↗';a.href='https://chatgpt.com/library?file_id='+id+'&account_id=personal';a.target='_blank';a.rel='noopener noreferrer';card.append(a)
  }
  $('cards').append(card)}
  $('entry').hidden=true;$('releases').hidden=false
  }catch{$('error').textContent='Unable to unlock. Check your password and try again.'}
 };
-$('lock').onclick=()=>{$('cards').replaceChildren();$('releases').hidden=true;$('entry').hidden=false};
+$('lock').onclick=()=>{clearCards();$('releases').hidden=true;$('entry').hidden=false};
 </script></body></html>
