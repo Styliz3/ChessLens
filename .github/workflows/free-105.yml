@@ -1,0 +1,27 @@
+name: Publish ChessLens Free 1.0.5
+on:
+  push:
+    branches: [free-release-105]
+    paths: ['.github/workflows/free-105.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reassemble signed Android package and verify all three files
+        run: |
+          curl -fLsS --retry 3 https://github.com/Styliz3/ChessLens/releases/download/v1.0.4.3/ChessLens-1.0.4.3.apk -o free.apk
+          python3 pieces/rebuild.py
+          echo "0b4028a31006fb74fbdf8d9aeb84b0078f992bf03babe6d2e9fdafddc9d7fdbd  ChessLens-1.0.5.apk" | sha256sum -c
+          echo "d8b813288cb688072f8cc5d74dc362ca285844484071bf833efcd73f978ca685  ChessLens-PC-1.0.5.zip" | sha256sum -c
+          echo "a3263022e663d536a3dfd5215f6c31ad24231f53177981178739d2f66d114075  ChessLens-iOS-1.0.5.zip" | sha256sum -c
+      - name: Publish free downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.5 --target "$GITHUB_SHA" --title "ChessLens Free 1.0.5" --notes "Free for Android, PC and Safari. Android 10+ ARM64 installs separately from 1.0.4.3. Browser users should replace old files and refresh. Source and licenses included." ChessLens-1.0.5.apk ChessLens-PC-1.0.5.zip ChessLens-iOS-1.0.5.zip
