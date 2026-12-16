@@ -55,14 +55,44 @@ body{background:#111516;--border:#303737;--sub:#b9c3c0;--gold:#ffcf86}header{hei
 #configs{display:flex;align-items:center;gap:22px;flex-wrap:wrap;border:1px solid var(--border);border-radius:20px;margin-top:24px;padding:clamp(20px,4vw,36px);background:#191f20}#configs>div:first-child{flex:2 1 330px}#configs h2{margin:5px 0 10px}#configs p{font-size:15px;line-height:1.55}#configs .sample{background:#121718;border-radius:16px;padding:20px;flex:1 1 218px;min-width:0}#configs .sample p{margin:5px 0 14px}#configs .example{color:var(--gold);font-size:15px;font-weight:650}#configs details p{margin-top:10px}
 [hidden]{display:none!important}#entry{width:min(440px,100%);margin:10vh auto}input,button{box-sizing:border-box;width:100%;border-radius:12px;padding:15px;font:inherit}input{border:1px solid var(--border);background:#101615;margin:10px 0 16px}button{background:var(--gold);color:#171410;font-weight:700;cursor:pointer;border:none}#error{color:#ffb6a3}#lock{width:auto;padding:9px 16px}article .get{margin:12px 0}article .free{color:var(--gold);background:transparent;border:1px solid var(--border)}.badge{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:2px}h1{line-height:1.13}#entry h1{font-size:38px;margin:12px 0}p{color:var(--sub)}
 </style></head><body><header><div class="brand"><img src="icon.png" alt="" width="38" height="38">ChessLens</div><nav><a href="./">Public releases</a></nav></header>
-<main><form id="entry"><div class="badge">PRIVATE PREVIEW</div><h1>Early access</h1><p>Select your private catalog and enter the password. Both stay on this device.</p><label for="catalog">Private download catalog (.clp)</label><input id="catalog" type="file" required><label for="pass">Access password</label><input id="pass" autocomplete="current-password" type="password" required><button>Unlock downloads →</button><p id="error" role="alert"></p></form>
+<main><form id="entry"><div class="badge">PRIVATE PREVIEW</div><h1>Early access</h1><p>Select the ZIP directly or choose a .clp file, then enter your password. Both stay on this device.</p><label for="catalog">Private download catalog (.zip or .clp)</label><input id="catalog" type="file" accept=".zip,.clp,application/zip,application/octet-stream" required><label for="pass">Access password</label><input id="pass" autocomplete="current-password" type="password" required><button>Unlock downloads →</button><p id="error" role="alert"></p></form>
 <section id="releases" hidden><div class="hero"><div><div class="badge">EARLY ACCESS</div><h1>Preview builds</h1><p>Pro 1.0.4.5 adds Club Reader and improves license recovery. Free remains on 1.0.4.4.</p></div><button id="lock">Lock</button></div><div class="grid" id="cards"></div><p>These links open the owner’s private Library. Pro requires an active license. Android 1.0.4.5 updates the 1.0.4.4 Pro preview in place.</p></section></main>
 <script>
 const $=id=>document.getElementById(id);
+async function catalogText(file){
+ if(!file || file.size>1048576)throw Error();
+ const buf=await file.arrayBuffer(),v=new DataView(buf),u16=n=>v.getUint16(n,true),u32=n=>v.getUint32(n,true);
+ const decode=data=>new TextDecoder().decode(data).trim();
+ if(u32(0)!==0x04034b50)return decode(buf);
+ // One catalog entry. Use central sizes so data descriptors are supported.
+ const end=buf.byteLength-22;
+ if(u32(end)!==0x06054b50||u16(end+10)!==1)throw Error();
+ const c=u32(end+16);
+ if(u32(c)!==0x02014b50||u32(c+42)!==0||u16(c+8)&1)throw Error();
+ const name=decode(buf.slice(c+46,c+46+u16(c+28)));
+ const method=u16(c+10),size=u32(c+24),start=30+u16(26)+u16(28),stop=start+u32(c+20);
+ if(!/\.clp$/i.test(name)||size>65536||stop>c||method!==u16(8))throw Error();
+ const raw=buf.slice(start,stop);
+ if(method===0&&raw.byteLength===size)return decode(raw);
+ if(method!==8)throw Error();
+ const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+ const reader=stream.getReader(),out=new Uint8Array(size);
+ let offset=0;
+ for(;;){
+  const {done,value}=await reader.read();
+  if(done)break;
+  if(offset+value.length>size){await reader.cancel();throw Error()}
+  out.set(value,offset);offset+=value.length
+ }
+ if(offset!==size)throw Error();
+ return decode(out)
+}
 $('entry').onsubmit=async e=>{
  e.preventDefault();$('error').textContent='';
+ let bytes;
+ try{bytes=Uint8Array.from(atob(await catalogText($('catalog').files[0])),c=>c.charCodeAt(0))}
+ catch{$('error').textContent='Could not read the catalog. Choose ChessLens-Downloads.zip or extract it and select the .clp file.';return}
  try{
- const bytes=Uint8Array.from(atob((await $('catalog').files[0].text()).trim()),c=>c.charCodeAt(0));
  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode($('pass').value.trim()),'PBKDF2',false,['deriveKey']);
  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes.slice(0,16),iterations:600000},base,{name:'AES-GCM',length:256},false,['decrypt']);
  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},key,bytes.slice(28));
