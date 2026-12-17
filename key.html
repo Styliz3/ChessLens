@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create a key · ChessLens</title><meta name="theme-color" content="#101113"><meta name="color-scheme" content="dark"><link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}body{background:#101113;color:#f5f5f6;margin:0;font:16px/1.5 system-ui,-apple-system,sans-serif}
+header,main{width:min(92%,920px);margin:auto}header,.brand{display:flex;align-items:center}header{justify-content:space-between;height:80px;border-bottom:1px solid #282a2d}
+.brand{font-size:21px;font-weight:720;letter-spacing:-.8px;gap:10px;text-decoration:none;color:#f5f5f6}
+a{color:#babdc2;font-size:14px;text-underline-offset:4px}a:hover{color:#9ae6cb}
+main{max-width:460px;padding:clamp(28px,8vh,76px) 0}
+small{font-size:14px;color:#9ae6cb;font-weight:600}h1{font-size:clamp(34px,6vw,42px);line-height:1.13;letter-spacing:-.05em;margin:9px 0 14px}
+p{margin:0;color:#afb1b6}section{margin:26px 0 20px;background:#191a1d;border:1px solid #2e3033;padding:clamp(18px,5vw,28px);border-radius:15px}
+.row{display:flex;justify-content:space-between;align-items:center}#time{font-size:30px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+#track{display:flex;gap:6px;margin:17px 0 22px}i{height:5px;border-radius:4px;flex:1;background:linear-gradient(to right,#9ae6cb var(--fill,0%),#36383e 0)}
+textarea{display:block;width:100%;border:1px solid #34383b;background:#101113;color:#beffe7;resize:none;font:17px/1.45 monospace;padding:14px;border-radius:9px;user-select:all;word-break:break-all}
+button{background:#9ae6cb;color:#10231e;font:650 16px system-ui;cursor:pointer;border:0;border-radius:9px;min-height:50px;width:100%;margin-top:22px}
+button:disabled{background:#2b2d31;color:#c0c2c6;cursor:default}button:hover:enabled{background:#baf7e3}
+#note{color:#ffce91}#note:not(:empty){margin-top:14px}#info,#note,footer{font-size:14px}footer{color:#96999f}footer a{display:block;margin-top:12px}
+[hidden]{display:none!important}@media(max-width:600px){header{height:70px}.brand{font-size:19px;gap:7px}.brand img{width:30px;height:30px}main{width:89%}}
+</style></head>
+<body><header><a class="brand" href="./"><img src="icon.png" alt="" width="38" height="38">ChessLens</a><a href="./">← Downloads</a></header>
+<main><small>Free edition &nbsp; / &nbsp; Online beta</small><h1 id="title">Create a key</h1>
+<p id="desc">Complete three steps. Each takes 30–90 seconds. Tap to continue when the timer ends.</p>
+<section><div id="ring"><div class="row"><strong id="label">Starting…</strong><span id="time">--:--</span></div><div id="track"><i></i><i></i><i></i></div></div>
+<textarea id="key" aria-label="Your free key" readonly rows="2" hidden></textarea>
+<p id="info"></p><button id="action" disabled>Loading…</button><p id="note" role="status"></p></section>
+<footer>Pro uses a lifetime licence and skips these steps.<a href="https://chesslens-free-keys.karvisspelaa.workers.dev/">Already started on the previous page?</a></footer>
+</main><script>
+const $=id=>document.getElementById(id),btn=$('action'),store='chesslens.online.v1';
+let state,busy=false,clock,mode='',offset=0,local=true;
+function save(d){state=d;try{localStorage.setItem(store,JSON.stringify(d))}catch{local=false}}
+function now(){return Date.now()+offset}
+function fmt(ms){const n=Math.max(0,Math.ceil(ms/1000));return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(':')}
+function draw(roll=false){
+clearInterval(clock);$('ring').hidden=!!state.key;$('key').hidden=!state.key;
+$('note').textContent=local?'':'Storage disabled. Keep this tab open.';
+if(state.key){
+mode='copy';$('title').textContent='Your free key';$('label').textContent='FREE · ONLINE BETA';
+$('desc').textContent='Paste this into the online beta. Return here in this browser to retrieve your key.';
+btn.textContent='Copy key';const start=Date.now();
+const tick=()=>{
+const left=state.expires-now();if(left<=0){clearInterval(clock);save({});location.reload();return}
+const n=roll&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.floor((Date.now()-start)/32):99;
+const rolling=n<state.key.length;
+if(rolling||$('key').value!==state.key)$('key').value=rolling?[...state.key].map((c,i)=>i<n||c==='-'?c:'0123456789ABCDEF'[Math.floor(Math.random()*16)]).join(''):state.key;
+btn.disabled=rolling;$('info').textContent='Time left · '+fmt(left);
+if(!rolling&&roll){roll=false;clearInterval(clock);clock=setInterval(tick,500)}
+};clock=setInterval(tick,roll?45:500);tick()
+}else{
+mode='next';$('label').textContent='Step '+state.step+' of 3';
+$('info').textContent='Your key lasts 1–10 hours after step 3. You can return here in this browser to pick up where you left off.';
+const tick=()=>{const left=state.end-now();$('time').textContent=fmt(left).slice(3);
+document.querySelectorAll('#track i').forEach((el,i)=>el.style.setProperty('--fill',(i+1<state.step?100:i+1>state.step?0:Math.max(0,Math.min(100,100-left*100/state.duration)))+'%'));
+btn.disabled=busy||left>0;btn.textContent=left>0?'Please wait':state.step===3?'Generate key':'Continue to step '+(state.step+1)
+};clock=setInterval(tick,200);tick()
+}
+}
+async function request(path,data){
+const r=await fetch('https://chesslens-free-keys.karvisspelaa.workers.dev/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout?.(15000)});
+const d=await r.json();if(!Number.isFinite(d.now))throw Error();
+offset=d.now-Date.now();
+if(r.status===425)return state;
+if([400,403,410].includes(r.status)&&path!=='start')return request('start',{});
+if(!r.ok)throw Error();
+return path==='check'?{key:data.key,expires:d.expires}:d
+}
+async function run(path){
+if(busy)return;busy=true;btn.disabled=true;clearInterval(clock);
+try{save(await request(path,state||{}));busy=false;draw(path==='next'&&!!state.key)}
+catch{busy=false;mode=path;btn.disabled=false;btn.textContent='Retry';$('note').textContent='Could not reach the key service. Try again.'}
+}
+btn.onclick=async()=>{
+if(mode!=='copy')return run(mode);
+try{await navigator.clipboard.writeText(state.key);btn.textContent='Copied'}
+catch{$('key').focus();$('key').select();$('note').textContent='Select Copy to copy the highlighted key.'}
+};
+try{state=JSON.parse(localStorage.getItem(store))}catch{}
+if(state?.key)run('check');else if(state?.token&&state.end>Date.now()-1800000)draw();else run('start');
+window.addEventListener('storage',e=>{if(e.key===store&&e.newValue){const next=JSON.parse(e.newValue);if(!busy&&next?.token&&next.step>state?.step){state=next;draw()}else if(!busy&&next?.key&&next.key!==state?.key){state=next;run('check')}}});
+</script></body></html>
