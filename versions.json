@@ -1,11 +1,11 @@
 {
-  "pc": "1.0.5",
-  "ios": "1.0.5",
+  "pc": "1.0.5.1",
+  "ios": "1.0.5.1",
   "android": {
-    "version": "1.0.5",
-    "code": 107,
-    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.5/ChessLens-1.0.5.apk",
-    "sha256": "0b4028a31006fb74fbdf8d9aeb84b0078f992bf03babe6d2e9fdafddc9d7fdbd"
+    "version": "1.0.5.1",
+    "code": 108,
+    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.1/ChessLens-1.0.5.1.apk",
+    "sha256": "5228ee49a48e6ebe202f00597d30b6ea8f697c1cf742091eac71bdb9594420bf"
   },
   "androidTest": {
     "version": "1.0.4-beta3",
@@ -14,21 +14,21 @@
     "sha256": "db3d76a4f49d70cc2c4bb0c6504ea4585ea302ab4b205b88adbe759045dae292"
   },
   "androidBeta": {
-    "version": "1.0.5",
-    "code": 107,
-    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.5/ChessLens-1.0.5.apk",
-    "sha256": "0b4028a31006fb74fbdf8d9aeb84b0078f992bf03babe6d2e9fdafddc9d7fdbd"
+    "version": "1.0.5.1",
+    "code": 108,
+    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.1/ChessLens-1.0.5.1.apk",
+    "sha256": "5228ee49a48e6ebe202f00597d30b6ea8f697c1cf742091eac71bdb9594420bf"
   },
   "androidLatest": {
+    "version": "1.0.5.1",
+    "code": 108,
+    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.1/ChessLens-1.0.5.1.apk",
+    "sha256": "5228ee49a48e6ebe202f00597d30b6ea8f697c1cf742091eac71bdb9594420bf"
+  },
+  "androidPrevious": {
     "version": "1.0.5",
     "code": 107,
     "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.5/ChessLens-1.0.5.apk",
     "sha256": "0b4028a31006fb74fbdf8d9aeb84b0078f992bf03babe6d2e9fdafddc9d7fdbd"
-  },
-  "androidPrevious": {
-    "version": "1.0.4.1",
-    "code": 43,
-    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.4.1/ChessLens-1.0.4.1.apk",
-    "sha256": "0b33bdb69db6c0ab92b1bf7e2848bf3a3cdee7cf4a5e1ba5769411d2188aaf02"
   }
 }
