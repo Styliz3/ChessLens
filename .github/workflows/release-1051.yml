@@ -1,0 +1,28 @@
+name: Publish ChessLens Free 1.0.5.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-1051.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: downloads/1.0.5.1
+        run: |
+          set -euo pipefail
+          for p in *.zst; do
+            n=${p%.zst}
+            curl -fsSL --retry 3 "https://github.com/Styliz3/ChessLens/releases/download/v1.0.5/$n" -o "$n"
+            zstd -qd --long=27 --patch-from="$n" "$p" -o "${n/1.0.5/1.0.5.1}"
+          done
+          sha256sum -c SHA256SUMS
+      - working-directory: downloads/1.0.5.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.5.1 --target "$GITHUB_SHA" --title "ChessLens Free 1.0.5.1" --notes "Five saved mistake levels for move indicators and autoplay in permitted practice. Android installs separately. Export settings before switching. Tested in simulation only." ChessLens-1.0.5.1.apk ChessLens-PC-1.0.5.1.zip ChessLens-iOS-1.0.5.1.zip SHA256SUMS
