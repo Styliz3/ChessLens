@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Support ChessLens</title><link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(92%,920px);background:#101113;color:#f5f5f6;font:16px/1.55 system-ui;--mint:#9ae6cb;color-scheme:dark}
+header,.brand,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:80px;border-bottom:1px solid #282a2d}a{color:var(--mint);text-underline-offset:4px}header a{text-decoration:none;font-size:14px}.brand{font-size:21px;font-weight:720;color:white}
+main{width:min(100%,640px);margin:clamp(34px,7vw,72px) auto}
+h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.055em;line-height:1.08;margin:0}p{color:#b7bac0;margin:12px 0 24px}strong{color:white}
+section{border:1px solid #303236;background:#191a1d;border-radius:20px;padding:clamp(16px,4vw,30px)}
+button,.go{font:650 16px system-ui;cursor:pointer;border:1px solid #383b40;border-radius:10px;min-height:48px;color:white;background:#212327}
+button:hover{border-color:var(--mint)}button[aria-pressed=true],.go{background:var(--mint);color:#10231e;border-color:transparent}
+.row>*{flex:1}.methods{margin:30px 0 14px}.methods button{min-height:56px}
+h2{font-size:22px;letter-spacing:-.035em;margin:0 0 18px}.amounts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.go{display:grid;place-items:center;width:100%;text-decoration:none;margin-top:16px}.go:hover{background:#baf7e3}
+small{display:block;color:#a6a8ad;font-size:14px;margin-top:16px}code{display:block;background:#101113;padding:16px;border-radius:10px;overflow-wrap:anywhere;user-select:all;font:16px/1.6 monospace}
+#network{margin:24px 0 8px;color:white;font-weight:600}footer{text-align:center;color:#aaaeb5;font-size:14px;margin:24px 0}
+</style></head>
+<body><header><a class="brand" href="./"><img src="icon.png" alt="" width="34" height="34">ChessLens</a><a href="./">← Downloads</a></header>
+<main><h1>Support ChessLens</h1>
+<p>Your contribution helps us test ChessLens on more devices, fix bugs and keep the free version available.</p>
+<noscript>Enable JavaScript to choose a donation method.</noscript>
+<div class="row methods" id="methods" role="group" aria-label="Donation method"><button aria-pressed="true">Steam gift card</button><button aria-pressed="false">Crypto</button></div>
+<section id="gift"><h2>Steam Europe · EUR</h2>
+<div class="amounts" id="amounts" role="group" aria-label="Gift card value"></div>
+<a class="go" id="shop" target="_blank" rel="noopener noreferrer"></a>
+<small>Check that the card works in Finland before buying. G2A prices and fees may differ from the card value.</small>
+<hr style="border:0;border-top:1px solid #343539;margin:24px 0">
+<h2>Send your gift</h2>
+<p>Find the owner <strong>@styliz3</strong> in the <a href="https://discord.gg/zXYSpA6rD">ChessLens Discord</a>. Check the exact username and owner role, then send the code only in a private message to that account.</p>
+<small>Never post codes in chat or tickets. Ignore unsolicited requests. Anyone with the code can redeem it.</small>
+</section>
+<section hidden id="crypto"><h2>Choose a network</h2>
+<div class="row" id="chains" role="group" aria-label="Network"><button>Solana</button><button>Ethereum</button></div>
+<div aria-live="polite"><p id="network"></p><code id="address"></code></div>
+<button class="go" id="copy" aria-live="polite">Copy address</button>
+<small>Use your own wallet. Check the network and full address before confirming. Transfers are irreversible. Never share a seed phrase.</small>
+</section>
+<footer>Donations are optional. They don’t unlock Pro or include a licence.</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+function choose(id,onChange,initial=0){
+ const buttons=[...el(id).querySelectorAll('button')];
+ function select(i){buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));onChange(i)}
+ buttons.forEach((b,i)=>b.onclick=()=>select(i));select(initial)
+}
+const cards=[[1,186],[5,'081'],[10,'072'],[20,130],[50,'078'],[100,129]];
+for(const [amount] of cards){const b=document.createElement('button');b.textContent='€'+amount;el('amounts').append(b)}
+choose('amounts',i=>{
+ const [amount,id]=cards[i];
+ el('shop').href='https://www.g2a.com/steam-gift-card-'+amount+'-eur-steam-key-'+(amount===20?'europe':'global')+'-i10000000258'+id;
+ el('shop').textContent='View €'+amount+' card on G2A ↗'
+},1);
+choose('methods',i=>{el('gift').hidden=i===1;el('crypto').hidden=i===0});
+const wallets=[['SOL · Solana mainnet','NbpgXttvqh3BmmyJPNmtrFrbdVyudiTtpHxdiTSpTBz'],['ETH · Ethereum mainnet','0xa27eF0d2ee0BCD9c78e595aeB6f3d37DC34A1755']];
+choose('chains',i=>{el('network').textContent=wallets[i][0];el('address').textContent=wallets[i][1];el('copy').textContent='Copy address'});
+el('copy').onclick=async()=>{
+ const address=el('address').textContent;
+ try{await navigator.clipboard.writeText(address);if(address===el('address').textContent)el('copy').textContent='Address copied'}
+ catch{el('copy').textContent='Select the address above to copy'}
+}
+</script></body></html>
