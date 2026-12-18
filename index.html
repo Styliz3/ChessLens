@@ -43,7 +43,7 @@ footer{padding:26px 0 44px;border-top:1px solid var(--line);margin-top:20px}foot
 #analytics{margin-top:16px;background:#202125;border-radius:12px;padding:16px;font-size:14px}
 #analytics button{background:#313338;margin:10px 8px 0 0}
 @media(max-width:780px){
-main,header,footer{width:min(92%,560px)}header{height:70px}header nav a:not(.navlink){display:none}
+main,header,footer{width:min(92%,560px)}header{height:70px}header nav a:not(.navlink):not(.donate){display:none}header nav{gap:12px}@media(max-width:360px){header .brand img{display:none}}
 .brand{font-size:19px;gap:7px}.brand img{width:30px;height:30px}.navlink{padding:0 13px;font-size:14px}
 .hero{padding:30px 0 22px}.hero p{font-size:15px}
 .grid,#configs,#pro{grid-template-columns:1fr;gap:14px}
@@ -54,7 +54,7 @@ article h2{font-size:20px}article p:first-of-type{min-height:0;clear:both}
 @media(max-width:380px){.top span{display:none}.brand{font-size:17px}article{padding:16px}}
 </style></head>
 <body>
-<header><div class="brand"><img src="icon.png" alt="" width="38" height="38">ChessLens</div><nav><a href="https://github.com/Styliz3/ChessLens/releases">Releases</a><a class="navlink" href="https://discord.gg/zXYSpA6rD">Discord</a></nav></header>
+<header><div class="brand"><img src="icon.png" alt="" width="38" height="38">ChessLens</div><nav><a href="https://github.com/Styliz3/ChessLens/releases">Releases</a><a class="donate" href="donate.html">Donate</a><a class="navlink" href="https://discord.gg/zXYSpA6rD">Discord</a></nav></header>
 <main>
 <section id="analytics" aria-label="Analytics preferences" hidden>
 <p>Allow <a href="https://policies.google.com/technologies/partner-sites">Google Analytics</a> cookies to count visits and download clicks? You can change this anytime in the footer.</p>
@@ -103,7 +103,7 @@ article h2{font-size:20px}article p:first-of-type{min-height:0;clear:both}
 </section>
 <p class="help">Need help? <a href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.3/ChessLens-Setup.pdf">Open the illustrated guide</a></p>
 </main>
-<footer><nav><a href="https://github.com/Styliz3/ChessLens">GitHub</a><a href="https://www.tiktok.com/@logocital">TikTok</a><a href="https://github.com/Styliz3/ChessLens/issues">Support</a><button id="privacy" hidden>Analytics settings</button></nav></footer>
+<footer><nav><a href="donate.html">Donate</a><a href="https://github.com/Styliz3/ChessLens">GitHub</a><a href="https://www.tiktok.com/@logocital">TikTok</a><a href="https://github.com/Styliz3/ChessLens/issues">Support</a><button id="privacy" hidden>Analytics settings</button></nav></footer>
 <script>
 (() => {
   const id = 'G-MLR16DMYF7';
