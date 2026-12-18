@@ -19,8 +19,8 @@ nav{gap:24px}a,button,summary{color:inherit;text-underline-offset:4px;cursor:poi
 a:hover,summary:hover{color:var(--mint)}a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
 nav a,nav button{font:500 14px system-ui;color:#bbbcc1;text-decoration:none}
 button{border:none;background:none;padding:0}
-.key,.get,#analytics button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;font:650 15px system-ui;border-radius:9px;text-decoration:none}
-.key{color:#10231e;background:var(--mint)}.key:hover{color:#10231e;background:#baf7e3}
+.navlink,.get,#analytics button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;font:650 15px system-ui;border-radius:9px;text-decoration:none}
+.navlink{color:#10231e;background:var(--mint)}.navlink:hover{color:#10231e;background:#baf7e3}
 .hero{padding:48px 0 32px}.hero p{max-width:620px;margin:12px 0 0}.hero a{color:var(--mint)}
 h1,h2,p{margin:0}h1{font-size:clamp(35px,5vw,52px);letter-spacing:-.052em;line-height:1.13}
 h2{font-size:22px;letter-spacing:-.035em;line-height:1.3}
@@ -43,8 +43,8 @@ footer{padding:26px 0 44px;border-top:1px solid var(--line);margin-top:20px}foot
 #analytics{margin-top:16px;background:#202125;border-radius:12px;padding:16px;font-size:14px}
 #analytics button{background:#313338;margin:10px 8px 0 0}
 @media(max-width:780px){
-main,header,footer{width:min(92%,560px)}header{height:70px}header nav a:not(.key){display:none}
-.brand{font-size:19px;gap:7px}.brand img{width:30px;height:30px}.key{padding:0 13px;font-size:14px}
+main,header,footer{width:min(92%,560px)}header{height:70px}header nav a:not(.navlink){display:none}
+.brand{font-size:19px;gap:7px}.brand img{width:30px;height:30px}.navlink{padding:0 13px;font-size:14px}
 .hero{padding:30px 0 22px}.hero p{font-size:15px}
 .grid,#configs,#pro{grid-template-columns:1fr;gap:14px}
 article{padding:18px 20px}.top{float:right;gap:10px;margin-bottom:0}.top svg{width:24px;height:24px}
@@ -54,31 +54,31 @@ article h2{font-size:20px}article p:first-of-type{min-height:0;clear:both}
 @media(max-width:380px){.top span{display:none}.brand{font-size:17px}article{padding:16px}}
 </style></head>
 <body>
-<header><div class="brand"><img src="icon.png" alt="" width="38" height="38">ChessLens</div><nav><a href="https://github.com/Styliz3/ChessLens/releases">Releases</a><a href="https://discord.gg/zXYSpA6rD">Discord</a><a class="key" href="./key.html">Create a key</a></nav></header>
+<header><div class="brand"><img src="icon.png" alt="" width="38" height="38">ChessLens</div><nav><a href="https://github.com/Styliz3/ChessLens/releases">Releases</a><a class="navlink" href="https://discord.gg/zXYSpA6rD">Discord</a></nav></header>
 <main>
 <section id="analytics" aria-label="Analytics preferences" hidden>
 <p>Allow <a href="https://policies.google.com/technologies/partner-sites">Google Analytics</a> cookies to count visits and download clicks? You can change this anytime in the footer.</p>
 <div><button id="decline">Decline</button><button id="accept">Allow</button></div>
 </section>
-<section class="hero"><small>Free edition &nbsp; / &nbsp; 1.0.5.7 online beta</small>
+<section class="hero"><small>Free edition &nbsp; / &nbsp; 1.0.5.8</small>
 <h1>Download ChessLens</h1>
-<p><a href="./key.html">Create a free key</a>, then paste it into Lens. Each of the three steps takes 30–90 seconds. Your key lasts 1–10 hours.</p>
-<p>Use ChessLens for permitted practice. Pro uses a lifetime licence.</p></section>
+<p>Choose your device, install ChessLens and open Lens to start practicing.</p>
+<p>Use ChessLens for permitted practice.</p></section>
 <div class="grid">
 <article><div class="top"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M2 24a14 14 0 0 1 28 0Z"/><path stroke="currentColor" stroke-width="2" d="m6 5 5 8M26 5l-5 8"/><g fill="#201f1c"><circle cx="10" cy="18" r="1.5"/><circle cx="22" cy="18" r="1.5"/></g></svg><span>117.7 MB</span></div>
 <h2>Android</h2><p>Android 10+ · ARM64 · Separate install</p>
-<a class="get" data-platform="android" href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.7/ChessLens-1.0.5.7.apk">Download APK</a>
+<a class="get" data-platform="android" href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.8/ChessLens-1.0.5.8.apk">Download APK</a>
 <a class="previous" href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.4/ChessLens-1.0.5.4.apk" aria-label="Previous android download 1.0.5.4">Previous version · 1.0.5.4</a>
 
-<details><summary>Set up Android</summary><ol><li>Export settings from the previous app first. Open the APK in Downloads and confirm installation. Paste your free key into ChessLens.</li><li>Allow ChessLens to display over other apps so it can draw arrows.</li><li>Tap <b>Start session</b> and approve screen sharing so it can read the board. Open your board and keep it visible.</li><li>Leave Auto Play off for arrows only. This mode works without Accessibility.</li></ol><p>If Android says “App not installed”, check available storage and download the complete APK again from this page. Keep your previous install. If it still fails, include your Android version and the full installer message in a support ticket.</p></details></article>
+<details><summary>Set up Android</summary><ol><li>Export settings from the previous app first. Open the APK in Downloads and confirm installation.</li><li>Allow ChessLens to display over other apps so it can draw arrows.</li><li>Tap <b>Start session</b> and approve screen sharing so it can read the board. Open your board and keep it visible.</li><li>Leave Auto Play off for arrows only. This mode works without Accessibility.</li></ol><p>If Android says “App not installed”, check available storage and download the complete APK again from this page. Keep your previous install. If it still fails, include your Android version and the full installer message in a support ticket.</p></details></article>
 <article><div class="top"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><rect x="2" y="4" width="28" height="19" rx="3"/><path d="M16 23v5m-7 0h14"/></svg><span>2.99 MB</span></div>
 <h2>PC or Mac</h2><p>Chrome or Edge</p>
-<a class="get" data-platform="pc" href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.7/ChessLens-PC-1.0.5.7.zip">Download PC ZIP</a>
+<a class="get" data-platform="pc" href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.8/ChessLens-PC-1.0.5.8.zip">Download PC ZIP</a>
 <a class="previous" href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.4/ChessLens-PC-1.0.5.4.zip" aria-label="Previous pc download 1.0.5.4">Previous version · 1.0.5.4</a>
 <details><summary>Set up the extension</summary><ol><li>When a new version appears in Lens, download the ZIP and reload the extension after replacing the files.</li><li>Extract the ZIP to a folder you can keep. If updating, replace the previous files and reload the extension.</li><li>Open <b>Manage extensions</b> in Chrome or Edge. Turn on <b>Developer mode</b>.</li><li>Choose <b>Load unpacked</b> and select the folder containing manifest.json.</li><li>Refresh Chess.com. Click the knight and choose <b>Start analysis</b>.</li></ol></details></article>
 <article><div class="top"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><rect x="7" y="2" width="18" height="28" rx="4"/><path d="M13 6h6m-6 20h6"/></svg><span>4.61 MB</span></div>
 <h2>iPhone or iPad</h2><p>Safari with Userscripts</p>
-<a class="get" data-platform="ios" href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.7/ChessLens-iOS-1.0.5.7.zip">Download iOS ZIP</a>
+<a class="get" data-platform="ios" href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.8/ChessLens-iOS-1.0.5.8.zip">Download iOS ZIP</a>
 <a class="previous" href="https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.4/ChessLens-iOS-1.0.5.4.zip" aria-label="Previous ios download 1.0.5.4">Previous version · 1.0.5.4</a>
 <details><summary>Install or update Safari hints</summary><ol><li>Lens checks for updates. Tap the reminder to download a new ZIP.</li><li>Install <b>Userscripts</b> by Justin Wasack. Open it to find the scripts folder.</li><li>Tap the ZIP in Files to extract it. Move only <b>ChessLens.user.js</b> into that folder. Replace your old script and keep only one copy enabled.</li><li>Enable Userscripts in Safari and allow it on Chess.com.</li><li>Refresh Chess.com in Safari. Tap <b>Lens → Start analysis</b>. Turn off <b>Piece only</b> to see arrows. This version runs in Safari only.</li></ol></details></article>
 </div>
