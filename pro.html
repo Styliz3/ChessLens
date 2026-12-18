@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; form-action 'none'; connect-src https://chesslens-pro-downloads.karvisspelaa.workers.dev">
+<title>Pro downloads · ChessLens</title><link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(92%,920px);background:#101113;color:#f5f5f6;font:16px/1.55 system-ui;--mint:#9ae6cb;color-scheme:dark}
+header,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:80px;border-bottom:1px solid #282a2d}a{color:var(--mint);text-underline-offset:4px}header a{text-decoration:none;font-size:14px}.brand{font-size:21px;font-weight:720;color:white}
+main{width:min(100%,590px);margin:clamp(35px,8vw,82px) auto}
+h1{font-size:clamp(36px,6vw,56px);letter-spacing:-.05em;line-height:1.1;margin:10px 0}p,small{color:#b7bac0}small{display:block;font-size:14px;margin:12px 0}
+section{background:#191a1d;border:1px solid #303236;padding:clamp(18px,4vw,30px);border-radius:20px;margin-top:28px}
+label{display:block;font-size:15px;font-weight:600;margin-bottom:16px}
+button,input,select{width:100%;font:16px system-ui;border-radius:10px;border:1px solid #3b3d42;padding:14px;margin-top:7px;background:#101113;color:inherit}
+button{background:var(--mint);color:#10231e;border:0;cursor:pointer;font-weight:680}
+button:disabled{opacity:.55}#status{margin:12px 0 0;font-size:15px}b{color:var(--mint);font-size:14px}footer{margin-top:24px;font-size:15px}
+</style></head>
+<body><header><a class="brand" href="./"><img src="icon.png" alt="" width="34" height="34">ChessLens</a><a href="./">Free downloads</a></header>
+<main><b>CHESSLENS PRO　 /　 1.0.5.9</b><h1>Pro downloads</h1>
+<p>Choose your device to get ChessLens 1.5 Pro. Your lifetime licence works across all three platforms.</p>
+<section><label>Platform<select id="platform"><option value="android">Android · APK</option><option value="pc">PC &amp; Mac · Chrome or Edge ZIP</option><option value="ios">iPhone &amp; iPad · Safari ZIP</option></select></label>
+<small id="help"></small>
+<div id="access" hidden><label>Lifetime licence<input id="key" type="password" maxlength="48" autocomplete="off" spellcheck="false" placeholder="CLP-…"></label>
+<small>We verify your key for each download. This page doesn’t save it.</small></div>
+<button id="go" disabled>Check availability</button><p id="status" role="status" aria-live="polite">Checking availability…</p>
+<noscript>Enable JavaScript to check availability.</noscript></section>
+<footer>Need help? <a href="https://discord.gg/zXYSpA6rD">Open a Discord support ticket</a>. Keep your licence private.</footer>
+</main><script src="pro-download.js"></script></body></html>
