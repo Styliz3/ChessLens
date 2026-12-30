@@ -45,7 +45,7 @@
   "androidPro12": {
     "version": "1.2",
     "code": 120,
-    "distribution": "direct",
-    "sha256": "6d285ef44a7c887784be8fde6cf53311a793e9e8e6ca8a7c0449aca88d1e5f2b"
+    "distribution": "private-link",
+    "sha256": "9c085ee06600c9194fad5fcabc53ffae2e4c56a5a242bbe1d7837f57ce37468f"
   }
 }

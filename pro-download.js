@@ -3,10 +3,38 @@
 const el=id=>document.getElementById(id);
 const platform=el('platform'),key=el('key'),go=el('go'),info=el('status'),save=el('save'),bar=el('progress');
 const base='vault/1059/',enc=new TextEncoder();
-const help={android:'Previous version 1.0.5.9 · Android 10+ ARM64. For 1.2 contact the publisher directly.',pc:'Extract the ZIP. In Chrome or Edge, choose Load unpacked and select “ChessLens Pro - LOAD THIS FOLDER”.',ios:'Unzip in Files and move ChessLens-Pro.user.js into your Userscripts folder.'};
+const help={android12:'Pro 1.2 · Android 10+ ARM64 · 119 MB. Installs alongside earlier releases. Activate online after installing.',android:'Previous version 1.0.5.9 · Android 10+ ARM64.',pc:'Extract the ZIP. In Chrome or Edge, choose Load unpacked and select “ChessLens Pro - LOAD THIS FOLDER”.',ios:'Unzip in Files and move ChessLens-Pro.user.js into your Userscripts folder.'};
 let blobURL;
 function clear(){if(blobURL)URL.revokeObjectURL(blobURL);blobURL=null;save.hidden=true;save.removeAttribute('href');info.textContent='';bar.hidden=true}
-platform.onchange=()=>{clear();el('help').textContent=help[platform.value]};platform.onchange();
+const android12={"name":"ChessLens-Pro-Android-1.2.apk","parts":["android-00.bin","android-01.bin","android-02.bin","android-03.bin","android-04.bin","android-05.bin","android-06.bin","android-07.bin","android-08.bin","android-09.bin","android-10.bin","android-11.bin","android-12.bin","android-13.bin","android-14.bin","android-15.bin","android-16.bin","android-17.bin","android-18.bin","android-19.bin","android-20.bin","android-21.bin","android-22.bin","android-23.bin","android-24.bin","android-25.bin","android-26.bin","android-27.bin","android-28.bin","android-29.bin","android-30.bin","android-31.bin","android-32.bin","android-33.bin","android-34.bin","android-35.bin","android-36.bin","android-37.bin"],"sha256":"9c085ee06600c9194fad5fcabc53ffae2e4c56a5a242bbe1d7837f57ce37468f","size":124509515};
+const privateLink=el('androidURL');
+function linkSecret(value){
+ return /^(?:https:\/\/styliz3\.github\.io\/ChessLens\/pro\.html)?#v12-android-([A-Za-z0-9_-]{43})$/.exec(value.trim())?.[1]
+}
+let fromPublisher=null;
+platform.onchange=()=>{
+ clear();el('help').textContent=help[platform.value];
+ el('androidLink').hidden=platform.value!=='android12'||!!fromPublisher;
+ if(platform.value!=='android12')privateLink.value='';
+ if(platform.value==='android12'&&fromPublisher)el('help').textContent+=' Private link received.'
+};
+function selectAndroid(){
+ if(!location.hash.startsWith('#v12-android-'))return;
+ fromPublisher=linkSecret(location.hash);
+ try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+ platform.value='android12';platform.onchange()
+}
+addEventListener('hashchange',selectAndroid);platform.onchange();selectAndroid();
+async function androidPart(name){
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const r=await fetch('vault/12/'+name,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+   if(r.ok)return new Uint8Array(await r.arrayBuffer())
+  }catch{}
+  if(attempt<2)await new Promise(r=>setTimeout(r,700*(attempt+1)))
+ }
+ throw Error('Missing Android file')
+}
 async function read(path,json=false){
  const response=await fetch(base+path,{credentials:'omit',redirect:'error'});
  if(!response.ok)throw Error('Missing file');
@@ -225,18 +253,24 @@ async function fixedArchive(blob,expected,device){
 }
 async function run(){
  if(go.disabled)return;
- clear();const device=platform.value,value=key.value.trim().toUpperCase();
+ clear();const android=platform.value==='android12',device=android?'android':platform.value,value=key.value.trim().toUpperCase();
+ const material=android?(fromPublisher||linkSecret(privateLink.value)):null;
+ if(android&&!material){info.textContent='Paste the complete private Android link, including the part after #.';privateLink.focus();return}
  if(!/^CLP-[A-F0-9]{40}$/.test(value)){info.textContent='Check your CLP- key and try again.';return}
  go.disabled=key.disabled=platform.disabled=true;key.value='';
  try{
   info.textContent='Checking licence on this device…';
   const [table,files]=await Promise.all([read('unlock.json',true),read('files.json',true)]);
-  const secret=await unwrap(value,table);
+  let secret=await unwrap(value,table);
   if(!secret){info.textContent='This key can’t unlock this release. Check the key or open a support ticket.';return}
-  const file=files[device],chunks=[];let done=0;bar.value=0;bar.hidden=false;
+  if(android){
+   const raw=Uint8Array.from(atob(material.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+   secret=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);raw.fill(0);
+  }
+  const file=android?android12:files[device],chunks=[];let done=0;bar.value=0;bar.hidden=false;
   for(let i=0;i<file.parts.length;i++){
    info.textContent='Unlocking '+file.name+' · '+Math.floor(100*done/file.size)+'%';
-   const buf=await read(file.parts[i]);
+   const buf=android?await androidPart(file.parts[i]):await read(file.parts[i]);
    const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.subarray(0,12),additionalData:enc.encode(file.name+'/'+i)},secret,buf.subarray(12));
    chunks.push(new Blob([bytes]));done+=bytes.byteLength;bar.value=100*done/file.size
   }
@@ -256,10 +290,11 @@ async function run(){
   }
   blobURL=URL.createObjectURL(fileBlob);save.href=blobURL;save.download=device==='pc'?'ChessLens-Pro-PC-1.2.zip':device==='ios'?'ChessLens-Pro-iOS-1.2.zip':file.name;
   save.textContent='Download '+save.download;save.hidden=false;info.textContent='Ready. Tap the link below to save your file.';
- }catch{info.textContent=device!=='android'&&typeof DecompressionStream==='undefined'?'This browser cannot unpack the update. Try a current Safari or Chrome.':'Couldn’t unlock the complete file. Check your connection and retry in Safari or Chrome.'}
+ }catch{if(android){fromPublisher=null;el('androidLink').hidden=false;info.textContent='Couldn’t unlock Android. Check your connection and private link, then retry.';return}info.textContent=device!=='android'&&typeof DecompressionStream==='undefined'?'This browser cannot unpack the update. Try a current Safari or Chrome.':'Couldn’t unlock the complete file. Check your connection and retry in Safari or Chrome.'}
  finally{go.disabled=key.disabled=platform.disabled=false;bar.hidden=true}
 }
-go.onclick=run;key.onkeydown=e=>{if(e.key==='Enter')run()};window.onpagehide=()=>{key.value='';clear()};
+go.onclick=run;key.onkeydown=e=>{if(e.key==='Enter')run()};window.onpagehide=()=>{key.value='';privateLink.value='';fromPublisher=null;clear()};
+window.addEventListener('pageshow',e=>{if(e.persisted)platform.onchange()});
 })();
 
 
