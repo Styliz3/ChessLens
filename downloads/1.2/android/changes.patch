@@ -1,0 +1,699 @@
+diff --git a/README.md b/README.md
+index 198903e..e2bfec9 100644
+--- a/README.md
++++ b/README.md
+@@ -1,31 +1,8 @@
+-# ChessLens 1.2.1
+-
+-Android 10+ offline chess training overlay. Stockfish 11 ARM64/x86_64 binaries and the original dependencies are unchanged.
+-
+-Start screen sharing, open your training/bot board and use Lens → Recalibrate Board Rectangle. Choose White/Black player color independently of the color at the bottom. Themes are stored in the app's private files and loaded on restart. Three local theme slots are available. Learn a theme only after explicitly confirming the standard starting arrangement, or manually label a current board with its full FEN. Manual learning adds the piece types actually present; unfamiliar/promoted types may need further labeling. Failed learning does not replace a valid saved theme. Rectangle calibration and Rescan preserve templates.
+-
+-Use Confirm position → New game to validate zero, one or two half-moves from the standard start, including an opponent's first move. For an existing game or recovery, enter the recognized placement plus confirmed side to move, castling rights, en passant target, halfmove counter and fullmove number. Missing history cannot be inferred from piece images. Explicitly choosing 0/1 for unknown counters resets draw/move counting. Normal tracking retains the base FEN and legal move history; recovery establishes a new confirmed base. Full historical reachability is not provable from a FEN; structural legality and king/turn, material, castling and en passant consistency are checked before native engine use.
+-
+-Rescan after missed moves or a pause. One/two-ply legal reconstruction remains automatic. If more history was missed, Confirm position establishes a new base without guessing metadata. Uncertain recognition clears hints. Recoverable engine failures restart engine processes without ending capture. Android capture/overlay revocation ends capture; severe thermal conditions suspend analysis. Screenshot-protected apps cannot be recognized. No screen captures are stored or uploaded.
+-
+-One green hint is Stockfish's Elo-limited selected recommendation. Multi-arrow mode uses evaluated MultiPV rankings from one completed search depth: yellow best, blue middle when three are displayed, red weakest displayed alternative. Alternatives more than 150 centipawns below the best, a clearly losing alternative to a non-losing best, or inferior losing-mate lines are omitted. Rankings are engine estimates at the selected depth/time, not guarantees. Evaluation is side-to-move; hints appear only on the selected player's turn. Elo 1350–2850 is approximate engine strength. Unlimited disables Elo limiting. Existing preferences are preserved and the percentage strength is migrated using 1350 + percentage × 15.
+-
+-## Build and license
+-JDK 17, Android SDK 35, Gradle 8.10.2, AGP 8.7.3, Kotlin 2.0.21. Run `python3 package-source.py` then `./gradlew testDebugUnitTest assembleDebug`. Set STOCKFISH_TEST_PATH to a host build of the included engine for UCI integration checks. Native rebuilding is unnecessary; `build-native.sh` is provided with the corresponding source. Existing workspace debug.keystore is used when available; signing keys are intentionally excluded from the embedded source. For release signing use Android Studio's signed APK workflow with your own key.
+-
+-ChessLens and Stockfish are GPL-3.0; LICENSE, upstream Stockfish source and THIRD_PARTY_NOTICES.md are included. Export the complete corresponding source from the dashboard. No network permission, account, analytics or advertisements. Templates are local numerical features, not retained screenshots. Debug logs contain FEN and recognition/engine state.
+-
+-Device behavior has not been verified by this update; no emulator or instrumentation tests were run. Host tests cover core move projection, feature filtering, UCI communication, arbitrary FEN initialization, opponent-first reconstruction, cancellation and rejected invalid FENs. Manual phone testing remains necessary for screen capture, overlays and real themes.
+-
+-## 0.1.6 setup update
+-Player color now sets the bottom side. New games infer the first 0–2 legal half-moves; ongoing games use a board preview, turn and rights confirmation. Theme setup can use a frozen starting image or tapped labeled samples, retained on device. Engine and overlay options are collapsed by default. Screen-sharing restrictions remain enforced. Phone interaction has not been emulator/device tested.
+-
+-## 0.1.7 automatic Neo recognition
+-Use Chess.com Neo pieces and Green board. After selecting the board rectangle, built-in offline reference templates recognize all 13 square states without theme learning, including mid-game and Black at the bottom. Saved profiles remain optional fallbacks. Uncertain positions still pause hints; no guessing or weaker confidence thresholds. Unknown turn/castling/en-passant metadata still requires confirmation. Recognition tests use rendered fixtures, not a live phone. Screen sharing blocked by another app remains unavailable.
+-The host-only NeoFixtures.main generator uses the existing SquareFeatures extractor to recreate assets/neo.bin from test/resources/neo; it performs no ML training. Compile it with the app Kotlin classes and Kotlin stdlib on its classpath, then run with app/src/test/resources on the classpath and the output filename as the sole argument. Source/license export remains included.
+-
+-## 0.1.8 interface update
+-Session and settings are separated, with a persistent Start/Return control, permission guidance and shorter setup instructions. The compact floating menu has a primary board action, separate Pause/Resume and Show/Hide hints controls, visible Stop and collapsible quick settings. Dark surfaces, typography and app icon are consistent. Dragging, calibration, capture, engine and recognition algorithms are preserved. No emulator/device UI verification was performed.
+-
+-## 0.1.9 automatic board alignment
+-Start screen sharing and open the supported Neo/Green board. A lightweight color/grid detector locates the 8×8 rectangle automatically, checks grid edges each frame and searches again after movement, resizing or loss. Stale arrows are cleared. Detection rejects ambiguous multiple boards. Manual selection remains under Board setup; Find board automatically re-enables tracking. Recognition confidence and legal-position checks are unchanged. Unknown mid-game metadata still requires confirmation. No emulator or phone verification was performed.
++# ChessLens 1.2 for Android
++Free has one local Stockfish suggestion and no activation or Accessibility service.
++Pro requires online verification. It adds multiple candidates, human-style choices, customisation and bot controls.
++These ARM64 builds have separate package names and can coexist with older versions.
++Analysis runs locally. The active session counter sends one random process ID while the app or overlay is active. It requires the presence worker.
++Use only for permitted practice. Includes GPLv3 sources and notices.
++
++Build with Android SDK 35 and JDK 17. Copy lib/arm64-v8a/libsf19.so from the supplied 1.0.5.8 APK into app/src/main/jniLibs/arm64-v8a/ if building from the in-app source export. Run python3 package-source.py then ./gradlew :app:assembleFreeRelease :app:assembleProRelease and sign each APK with your release keystore.
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 2d1d148..0a2ef46 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -2,11 +2,26 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id(
+ android {
+     namespace = "com.chesslens"
+     compileSdk = 35
+-    defaultConfig { applicationId = "com.chesslens.direct.free"; minSdk = 29; targetSdk = 35; versionCode = 115; versionName = "1.0.5.8"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"; ndk { abiFilters += listOf("arm64-v8a") } }
++    defaultConfig { applicationId = "com.chesslens.direct.free"; minSdk = 29; targetSdk = 35; versionCode = 120; versionName = "1.2"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"; ndk { abiFilters += listOf("arm64-v8a") } }
+     signingConfigs.getByName("debug") {
+         if(rootProject.file("debug.keystore").exists()) storeFile = rootProject.file("debug.keystore")
+     }
+-    buildFeatures { compose = true }
++    buildFeatures { compose = true; buildConfig = true }
++    flavorDimensions += "edition"
++    productFlavors {
++        create("free") {
++            dimension="edition"
++            applicationId="com.chesslens.v12.free"
++            manifestPlaceholders["appLabel"]="ChessLens Free"
++            buildConfigField("boolean","IS_PRO","false")
++        }
++        create("pro") {
++            dimension="edition"
++            applicationId="com.chesslens.v12.propreview"
++            manifestPlaceholders["appLabel"]="ChessLens Pro"
++            buildConfigField("boolean","IS_PRO","true")
++        }
++    }
+     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+     kotlinOptions { jvmTarget = "17" }
+     packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += listOf("**/libstockfish.so","**/libsf*.so") } }
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 6324d04..a3fd365 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -5,14 +5,11 @@
+     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+     <uses-permission android:name="android.permission.INTERNET"/>
+     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+-    <application android:label="ChessLens Beta" android:theme="@style/AppTheme" android:allowBackup="true" android:extractNativeLibs="true" android:supportsRtl="true" android:icon="@drawable/ic_chesslens" android:hardwareAccelerated="true">
++    <application android:label="${appLabel}" android:usesCleartextTraffic="false" android:theme="@style/AppTheme" android:allowBackup="false" android:extractNativeLibs="true" android:supportsRtl="true" android:icon="@drawable/ic_chesslens" android:hardwareAccelerated="true">
+         <activity android:name=".MainActivity" android:exported="true">
+             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+         </activity>
+         <service android:name=".ScreenCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" android:stopWithTask="false"/>
+-        <service android:name=".MoveAccess" android:label="ChessLens Beta autoplay" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/move_access"/>
+-        </service>
++
+     </application>
+ </manifest>
+\ No newline at end of file
+diff --git a/app/src/main/java/com/chesslens/ActivationStore.java b/app/src/main/java/com/chesslens/ActivationStore.java
+new file mode 100644
+index 0000000..b4034ff
+--- /dev/null
++++ b/app/src/main/java/com/chesslens/ActivationStore.java
+@@ -0,0 +1,46 @@
++package com.chesslens;
++
++import android.content.Context;
++import android.security.keystore.KeyGenParameterSpec;
++import android.security.keystore.KeyProperties;
++import android.util.AtomicFile;
++import java.io.*;
++import java.nio.charset.StandardCharsets;
++import java.security.KeyStore;
++import javax.crypto.*;
++import javax.crypto.spec.GCMParameterSpec;
++
++/** Store only ciphertext outside Android Keystore. No exported key or shared backup. */
++final class ActivationStore {
++ private static final String ALIAS = "ChessLens.activation.v1";
++ private static synchronized SecretKey secret(boolean create) throws Exception {
++  KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
++  ks.load(null);
++  if(ks.containsAlias(ALIAS))return (SecretKey)ks.getKey(ALIAS,null);
++  if(!create)throw new IOException("Please reactivate");
++  KeyGenerator gen=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");
++  gen.init(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
++    .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
++    .setKeySize(256).build());
++  return gen.generateKey();
++ }
++ static void save(Context c,File file,String key)throws Exception {
++  Cipher aes=Cipher.getInstance("AES/GCM/NoPadding");
++  aes.init(Cipher.ENCRYPT_MODE,secret(true));
++  aes.updateAAD(c.getPackageName().getBytes(StandardCharsets.UTF_8));
++  byte[] encrypted=aes.doFinal(key.getBytes(StandardCharsets.US_ASCII));
++  if(aes.getIV().length!=12)throw new IOException();
++  AtomicFile af=new AtomicFile(file);
++  FileOutputStream out=af.startWrite();
++  try {out.write(aes.getIV());out.write(encrypted);af.finishWrite(out);}
++  catch(Exception e){af.failWrite(out);throw e;}
++ }
++ static String load(Context c,File file)throws Exception {
++  byte[] b=new AtomicFile(file).readFully();
++  if(b.length!=72)throw new IOException("Invalid activation record");
++  Cipher aes=Cipher.getInstance("AES/GCM/NoPadding");
++  aes.init(Cipher.DECRYPT_MODE,secret(false),new GCMParameterSpec(128,b,0,12));
++  aes.updateAAD(c.getPackageName().getBytes(StandardCharsets.UTF_8));
++  return new String(aes.doFinal(b,12,b.length-12),StandardCharsets.US_ASCII);
++ }
++}
+diff --git a/app/src/main/java/com/chesslens/AutoNight.kt b/app/src/main/java/com/chesslens/AutoNight.kt
+index feab127..32708ae 100644
+--- a/app/src/main/java/com/chesslens/AutoNight.kt
++++ b/app/src/main/java/com/chesslens/AutoNight.kt
+@@ -30,7 +30,17 @@ object NightRules {
+     fun pawnBottom(b:CharArray,mappedBlack:Boolean):Boolean? {
+         val w=b.indices.filter{b[it]=='P'}.map{it/8}
+         val d=b.indices.filter{b[it]=='p'}.map{it/8}
+-        if(w.size<3 || d.size<3)return null
++        if(w.size<2 || d.size<2)return null
++        if(w.size<3 || d.size<3){
++            val whiteKing=b.indexOf('K')/8
++            val blackKing=b.indexOf('k')/8
++            if(b.count{it=='k'}!=1 || b.count{it=='K'}!=1)return null
++            return when {
++                whiteKing>=5 && blackKing<=2 && w.all{it>=4} && d.all{it<=3}->mappedBlack
++                blackKing>=5 && whiteKing<=2 && d.all{it>=4} && w.all{it<=3}->!mappedBlack
++                else->null
++            }
++        }
+         return when {
+             w.count{it>=5}*3>=w.size*2 && d.count{it<=2}*3>=d.size*2 -> mappedBlack
+             d.count{it>=5}*3>=d.size*2 && w.count{it<=2}*3>=w.size*2 -> !mappedBlack
+diff --git a/app/src/main/java/com/chesslens/Edition.java b/app/src/main/java/com/chesslens/Edition.java
+index 37b036a..2b77723 100644
+--- a/app/src/main/java/com/chesslens/Edition.java
++++ b/app/src/main/java/com/chesslens/Edition.java
+@@ -18,7 +18,7 @@ public final class Edition {
+  static final Handler ui=new Handler(Looper.getMainLooper());
+  static final ExecutorService queue=Executors.newFixedThreadPool(2);
+  static final String site="https://styliz3.github.io/ChessLens/";
+- static boolean pro(Context c){return c.getPackageName().endsWith(".propreview");}
++ static boolean pro(Context c){return BuildConfig.IS_PRO;}
+  static long until,lastCheck;
+  static boolean busy;
+  static WeakReference<Activity> owner=new WeakReference<>(null);
+@@ -34,7 +34,7 @@ public final class Edition {
+  static boolean alive(Activity a){return a!=null&&!a.isFinishing()&&!a.isDestroyed();}
+  public static void capture(Service s){if(pro(s)){service=new WeakReference<>(s);if(!valid())s.stopSelf();}}
+  static void stop(){until=0;Service s=service.get();if(s!=null)s.stopSelf();}
+- static File file(Context c){return new File(c.getNoBackupFilesDir(),"activation.json");}
++ static File file(Context c){return new File(c.getNoBackupFilesDir(),"activation-v12.dat");}
+  static JSONObject read(InputStream stream)throws Exception{
+   try(BufferedReader in=new BufferedReader(new InputStreamReader(stream,"UTF-8"))){
+    StringBuilder b=new StringBuilder();String line;while((line=in.readLine())!=null){b.append(line);if(b.length()>16384)throw new IOException();}
+@@ -50,7 +50,7 @@ public final class Edition {
+     byte[] b=data.toString().getBytes("UTF-8");h.setFixedLengthStreamingMode(b.length);
+     try(OutputStream o=h.getOutputStream()){o.write(b);}
+    }
+-   if(h.getResponseCode()==409)return new JSONObject().put("denied",true);
++   if(h.getResponseCode()==401||h.getResponseCode()==403||h.getResponseCode()==409)return new JSONObject().put("denied",true);
+    if(h.getResponseCode()!=200)throw new IOException();
+    return read(h.getInputStream());
+   }finally{h.disconnect();}
+@@ -77,9 +77,9 @@ public final class Edition {
+   queue.execute(()->{
+    int result=0;
+    try{
+-    JSONObject body=new JSONObject().put("key",read(new FileInputStream(file(c))).getString("key"));
++    JSONObject body=new JSONObject().put("key",ActivationStore.load(c,file(c)));
+     JSONObject r=call("https://chesslens-license.karvisspelaa.workers.dev/v2/verify",body);
+-    result=r.optBoolean("ok")?1:r.optBoolean("denied")?2:0;
++    result=Boolean.TRUE.equals(r.opt("ok"))&&!r.optBoolean("denied")?1:2;
+    }catch(Exception ignored){}
+    final int r=result;
+    ui.post(()->{
+@@ -88,11 +88,11 @@ public final class Edition {
+      ui.postDelayed(heartbeat,Math.min(30000,Math.max(1,until-SystemClock.elapsedRealtime())));return;
+     }
+     if(r==1&&!action.equals("remove")){
+-     until=start+900000;ui.postDelayed(heartbeat,600000);
++     until=start+120000;ui.postDelayed(heartbeat,60000);
+      if(alive(a)&&screen!=null)show(a,"Lifetime license active");
+     }else{
+      stop();
+-     if(r==2)file(c).delete();
++     // A declined session is locked. The owner can retry or remove the saved key.
+      if(alive(a))show(a,r==2?"Key inactive. Check your license.":"Service unavailable. Retry online.");
+     }
+    });
+@@ -113,7 +113,7 @@ public final class Edition {
+   label(box,valid()?"Ready to play":saved?"Verify license":"Unlock Pro",34,Color.WHITE).setTypeface(Typeface.DEFAULT_BOLD);
+   label(box,msg,15,valid()?mint:0xffced8d6);
+   EditText field=new EditText(a);
+-  if(!saved){field.setHint("CLP-…");field.setSingleLine(true);field.setInputType(129);field.setBackground(bg(a,0xff253131,12));field.setPadding(pad,dp(a,14),pad,dp(a,14));field.setTextColor(Color.WHITE);field.setHintTextColor(0xffadbab7);box.addView(field);}
++  if(!saved){field.setSaveEnabled(false);field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);field.setHint("CLP-…");field.setSingleLine(true);field.setInputType(129);field.setBackground(bg(a,0xff253131,12));field.setPadding(pad,dp(a,14),pad,dp(a,14));field.setTextColor(Color.WHITE);field.setHintTextColor(0xffadbab7);box.addView(field);}
+   label(box,"LIFETIME ACCESS",13,0xffffcf86);
+   TextView info=label(box,"How activation works  ⌄",13,mint);
+   TextView detail=label(box,"Only your license key is submitted for verification. You can change networks.",13,0xffb7c6c2);
+@@ -129,7 +129,7 @@ public final class Edition {
+    if(!saved){
+     String key=field.getText().toString().trim().toUpperCase(java.util.Locale.US);
+     if(!key.matches("CLP-[A-F0-9]{40}")){field.setError("Check license");return;}
+-    try(FileOutputStream out=new FileOutputStream(file(a))){out.write(new JSONObject().put("key",key).toString().getBytes("UTF-8"));}
++    try{ActivationStore.save(a,file(a),key);field.getText().clear();}
+     catch(Exception e){field.setError("Could not save");return;}
+    }
+    go.setText("Verifying…");request(a,"activate");
+@@ -159,7 +159,7 @@ public final class Edition {
+  static void updates(Activity a){
+   long now=SystemClock.elapsedRealtime();if(lastCheck!=0&&now-lastCheck<21600000)return;lastCheck=now;
+   queue.execute(()->{try{
+-   JSONObject r=call(site+"versions.json",null).getJSONObject(pro(a)?"androidPro":"androidBeta");
++   JSONObject r=call(site+"versions.json",null).getJSONObject(pro(a)?"androidPro12":"androidFree12");
+    if(r.getLong("code")<=a.getPackageManager().getPackageInfo(a.getPackageName(),0).getLongVersionCode())return;
+    String url=r.getString("url"),hash=r.getString("sha256"),version=r.getString("version");
+    if(!url.matches("https://github[.]com/Styliz3/ChessLens/releases/download/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+[.]apk")||!hash.matches("[a-f0-9]{64}"))return;
+diff --git a/app/src/main/java/com/chesslens/LiveSessions.kt b/app/src/main/java/com/chesslens/LiveSessions.kt
+new file mode 100644
+index 0000000..f59d473
+--- /dev/null
++++ b/app/src/main/java/com/chesslens/LiveSessions.kt
+@@ -0,0 +1,67 @@
++package com.chesslens
++
++import android.os.SystemClock
++import java.net.URL
++import java.util.UUID
++import javax.net.ssl.HttpsURLConnection
++import kotlinx.coroutines.*
++import kotlinx.coroutines.flow.MutableStateFlow
++
++/** One random id per process. An overlay and its activity share one lease. */
++internal object LiveSessions {
++    private val id = UUID.randomUUID().toString().replace("-", "")
++    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
++    val caption = MutableStateFlow("Checking active sessions…")
++    private var screen = false
++    private var overlay = false
++    private var job: Job? = null
++    private var lastSuccess = 0L
++    fun foreground(value: Boolean) { screen = value; refresh() }
++    fun capture(value: Boolean) { overlay = value; refresh() }
++    private fun refresh() {
++        if (!screen && !overlay) {
++            job?.cancel(); job = null
++            return
++        }
++        if (job?.isActive == true) return
++        job = scope.launch {
++            while (isActive) {
++                val since = SystemClock.elapsedRealtime() - lastSuccess
++                if (lastSuccess != 0L && since in 0L..29000L) delay(30000L-since)
++                val count = withContext(Dispatchers.IO) { runCatching { beat() }.getOrNull() }
++                ensureActive()
++                lastSuccess = if (count != null) SystemClock.elapsedRealtime() else 0L
++                caption.value = when (count) {
++                    null -> "Live count unavailable"
++                    1 -> "1 active ChessLens session"
++                    else -> "$count active ChessLens sessions"
++                }
++                delay(30000L)
++            }
++        }
++    }
++    private fun beat(): Int {
++        val c = URL("https://chesslens-presence.karvisspelaa.workers.dev/active").openConnection() as HttpsURLConnection
++        try {
++            c.connectTimeout=3500; c.readTimeout=3500; c.useCaches=false
++            c.instanceFollowRedirects=false
++            c.requestMethod="POST"; c.doOutput=true
++            c.setRequestProperty("Content-Type","text/plain")
++            c.setFixedLengthStreamingMode(32)
++            c.outputStream.use { it.write(id.toByteArray(Charsets.US_ASCII)) }
++            check(c.responseCode==200 && c.contentLength <= 12)
++            val n = c.inputStream.use { input ->
++                val out = StringBuilder()
++                while (out.length<11) {
++                    val b=input.read()
++                    if (b<0) break
++                    check(b in 48..57)
++                    out.append(b.toChar())
++                }
++                out.toString().toInt()
++            }
++            check(n>=1)
++            return n
++        } finally { c.disconnect() }
++    }
++}
+diff --git a/app/src/main/java/com/chesslens/MainActivity.kt b/app/src/main/java/com/chesslens/MainActivity.kt
+index 4dee79d..bb16854 100644
+--- a/app/src/main/java/com/chesslens/MainActivity.kt
++++ b/app/src/main/java/com/chesslens/MainActivity.kt
+@@ -18,6 +18,7 @@ class MainActivity: Activity(){
+  private lateinit var page:LinearLayout
+  private lateinit var start:Button
+  private lateinit var note:TextView
++ private var live:TextView?=null
+  private fun dp(i:Int)=(i*resources.displayMetrics.density).toInt()
+  private val palette=listOf("Lagoon" to 0xff66e6ca.toInt(),"Iris" to 0xffbea4ff.toInt(),"Ember" to 0xffffab7b.toInt(),"Glacier" to 0xff85cbff.toInt())
+  private val themePrefs by lazy { getSharedPreferences("palette",0) }
+@@ -69,10 +70,12 @@ class MainActivity: Activity(){
+   page=stack().apply{setPadding(dp(18),dp(32),dp(18),dp(48))}
+   root.addView(page);setContentView(root)
+   jobs.launch{repo.migrate();render(repo.flow.first())}
++  jobs.launch{LiveSessions.caption.collect { live?.text=it }}
+  }
+  private fun render(s:LensSettings){
+   page.removeAllViews()
+-  add(label(if(Edition.pro(this))"♞   ChessLens Pro" else "♞   ChessLens",29f,true).apply{setTextColor(blue)})
++  add(label(if(Edition.pro(this))"♞   ChessLens Pro" else "♞   ChessLens Free",29f,true).apply{setTextColor(blue)})
++  add(label(LiveSessions.caption.value,13f).apply{live=this;setPadding(dp(6),0,0,dp(4))})
+   if(Edition.pro(this)){
+    val row=LinearLayout(this)
+    palette.forEachIndexed{i,pair->
+@@ -84,23 +87,29 @@ class MainActivity: Activity(){
+    }
+    add(row)
+   }
+-  add(stack().apply{
++  if(BuildConfig.IS_PRO)add(stack().apply{
+    background=gradient();setPadding(dp(14),dp(12),dp(14),dp(12))
+    addView(label("ON-DEVICE    /    ENGINE",11f,true).apply{setTextColor(blue);letterSpacing=.11f});addView(label("ChessLens Human 1.0",22f,true))
+    addView(label("Position analysis with human-style choices."))
+    addView(MistakeLevel(this@MainActivity) {})
+    addView(label("Chance of a weaker choice when a suitable alternative exists. Applies to arrows and Auto Play.",13f))
+   })
++  if(!BuildConfig.IS_PRO)add(stack().apply{
++   background=bg(0xff151d28.toInt());setPadding(dp(12),dp(10),dp(12),dp(10))
++   addView(label("Best move",20f,true))
++   addView(label("One arrow from Stockfish 19. Keep the whole practice board visible.",14f))
++  })
+   note=label("");add(note)
+   start=button("Start session",true){begin()};add(start);refresh()
+   group("Analysis"){
+    toggle("Full strength",s.unlimited){v->save{it.copy(unlimited=v)}}
+    slider("Strength",s.elo,1350,2850,50){v->save{it.copy(elo=v,unlimited=false)}}
+-   slider("Depth",s.depth,1,20,1){v->save{it.copy(depth=v)}}
+-   slider("Time in ms",s.time,100,2000,100){v->save{it.copy(time=v)}}
+-   slider("Suggestions",s.candidates,1,3,1){v->save{it.copy(candidates=v)}}
++   if(BuildConfig.IS_PRO)slider("Depth",s.depth,1,20,1){v->save{it.copy(depth=v)}}
++   if(BuildConfig.IS_PRO)slider("Time in ms",s.time,100,2000,100){v->save{it.copy(time=v)}}
++   if(BuildConfig.IS_PRO)slider("Suggestions",s.candidates,1,3,1){v->save{it.copy(candidates=v)}}
+    toggle("Evaluation",s.evaluation){v->save{it.copy(evaluation=v)}}
+-   toggle("Black at bottom",s.boardBlack){v->save{it.copy(black=v,boardBlack=v)}}
++   toggle("Detect my colour",s.autoSide){v->jobs.launch{repo.update{it.copy(autoSide=v)};render(repo.flow.first())}}
++   if(!s.autoSide)toggle("Black at bottom",s.boardBlack){v->save{it.copy(black=v,boardBlack=v)}}
+   }
+   group("Appearance"){
+    toggle("Motion",s.motion){v->getSharedPreferences("ui",0).edit().putBoolean("motion",v).apply();save{it.copy(motion=v)}}
+@@ -115,15 +124,16 @@ class MainActivity: Activity(){
+    }
+   }
+   group("Setup & help"){
++   addView(label("While ChessLens is open or tracking, a temporary random session ID is sent every 30 seconds for the live count. Boards and moves stay on your device.",13f))
+    addView(label("Start a session, then open a board. Tap Lens for board setup and piece sets. End screen sharing from the notification."))
+-   addView(label("Bot practice uses Accessibility for taps. Double-press Volume Up to stop automatic moves."))
+-   addView(button("Accessibility settings"){startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))})
+-   toggle("Promote to queen",s.queenOnly){v->save{it.copy(queenOnly=v)}}
++   if(BuildConfig.IS_PRO)addView(label("Bot practice uses Accessibility for taps. Double-press Volume Up to stop automatic moves."))
++   if(BuildConfig.IS_PRO)addView(button("Accessibility settings"){startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))})
++   if(BuildConfig.IS_PRO)toggle("Promote to queen",s.queenOnly){v->save{it.copy(queenOnly=v)}}
+    if(Edition.pro(this@MainActivity))slider("Game limit · 0 unlimited",s.nightLimit,0,50,1){v->save{it.copy(nightLimit=v)}}
+    addView(button("Export source and licenses"){startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").putExtra(Intent.EXTRA_TITLE,"ChessLens-source.zip"),4)})
+-   addView(label("ChessLens 1.0.5.8 · Includes Stockfish 19 under GPLv3",13f))
++   addView(label("ChessLens 1.2 · Includes Stockfish 19 under GPLv3",13f))
+   }
+-  add(button("Share or import settings"){ConfigFiles.open(this)})
++  if(BuildConfig.IS_PRO)add(button("Share or import settings"){ConfigFiles.open(this)})
+  }
+  private fun refresh(){
+   if(!::start.isInitialized)return
+@@ -131,6 +141,8 @@ class MainActivity: Activity(){
+   start.text=if(running)"End session" else if(!Settings.canDrawOverlays(this))"Allow floating Lens" else "Start session"
+   note.text=if(running)SessionState.status.value.message else if(!Settings.canDrawOverlays(this))"Allow Lens to draw arrows over the board." else "Screen analysis runs on this phone."
+  }
++ override fun onStart(){super.onStart();LiveSessions.foreground(true)}
++ override fun onStop(){LiveSessions.foreground(false);super.onStop()}
+  override fun onResume(){super.onResume();refresh();Edition.resume(this)}
+  private fun begin(){
+   if(Edition.pro(this)&&!Edition.valid()){Edition.resume(this);return}
+diff --git a/app/src/main/java/com/chesslens/OverlayService.kt b/app/src/main/java/com/chesslens/OverlayService.kt
+index 4029b33..cf5a474 100644
+--- a/app/src/main/java/com/chesslens/OverlayService.kt
++++ b/app/src/main/java/com/chesslens/OverlayService.kt
+@@ -378,7 +378,7 @@ class OverlayService(private val context: Context, private val command: (String)
+     val menuOpen get()=controls.scroll.visibility==View.VISIBLE
+     fun playState(enabled:Boolean,waiting:Boolean=false,night:Boolean=false) {
+         board.cleanCapture=enabled;board.invalidate()
+-        nightControl.visibility=if(enabled)View.GONE else View.VISIBLE
++        nightControl.visibility=if(enabled || !BuildConfig.IS_PRO)View.GONE else View.VISIBLE
+         controls.mode=if(!enabled)"" else if(night)"Night" else "Auto"
+         controls.keepScreenOn=enabled
+         if(!enabled)controls.bubble.overlay.clear()
+@@ -399,11 +399,12 @@ class OverlayService(private val context: Context, private val command: (String)
+         nextControl=controls.button("Find board",primary=true) { collapse();command("next") }
+         val pause=controls.button("Pause") { command("pause") };controls.pauseButton=pause
+         controls.dismissButton.setOnClickListener { collapse() }
+-        controls.panel.addView(TextView(context).apply{text="ChessLens Human 1.0";textSize=18f;setTextColor(Color.WHITE);setTypeface(null,Typeface.BOLD)})
+-        controls.panel.addView(MistakeLevel(context){command("humanRefresh")},LinearLayout.LayoutParams(-1,-2))
++        controls.panel.addView(TextView(context).apply{text=if(BuildConfig.IS_PRO)"ChessLens Pro" else "ChessLens Free";textSize=18f;setTextColor(Color.WHITE);setTypeface(null,Typeface.BOLD)})
++        if(BuildConfig.IS_PRO)controls.panel.addView(MistakeLevel(context){command("humanRefresh")},LinearLayout.LayoutParams(-1,-2))
++        if(!BuildConfig.IS_PRO)playControl.visibility=View.GONE
+         controls.row(playControl,pause,controls.button("End",danger=true) { command("stop") }.apply {contentDescription="End session"})
+         playerControl=controls.button("White") {
+-            choose("Your side",listOf("White · at the bottom","Black · at the bottom")) { if((it==1)!=currentSettings.black)command("flip") }
++            choose("Your side",listOf("Automatic","White · at the bottom","Black · at the bottom")) { command(listOf("side-auto","side-white","side-black")[it]) }
+         }
+         val setup=controls.button("Board") {
+             collapse();choose("Board setup",listOf("Select board manually","Confirm turn & position","Find board automatically","Saved themes & manual setup")) {
+@@ -574,7 +575,7 @@ class OverlayService(private val context: Context, private val command: (String)
+         controls.unlimited.text=if(s.club)"Unlimited outside Club" else "Unlimited strength"
+         controls.unlimited.isEnabled=s.engineVersion>=11
+         controls.unlimited.isChecked=s.unlimited
+-        playerControl.text="Side · ${if(s.black)"Black" else "White"}"
++        playerControl.text=(if(s.autoSide)"Auto" else "Side")+" · ${if(s.black)"Black" else "White"}"
+         outlineControl.text=if(s.outline)"Hide board outline" else "Show board outline"
+         opacityControl.text="Hint opacity · ${(s.opacity*100).toInt()}%"
+         updatingSettings=false
+diff --git a/app/src/main/java/com/chesslens/RecognitionEvidence.kt b/app/src/main/java/com/chesslens/RecognitionEvidence.kt
+index a5d2162..a96a773 100644
+--- a/app/src/main/java/com/chesslens/RecognitionEvidence.kt
++++ b/app/src/main/java/com/chesslens/RecognitionEvidence.kt
+@@ -58,7 +58,7 @@ class StableRecognition {
+     private val histories=Array(64){ArrayDeque<SquareEvidence>()}
+     private var lastTime=0L
+     fun reset() { histories.forEach { it.clear() };lastTime=0 }
+-    fun update(frame:Recognition,now:Long):Recognition {
++    fun update(frame:Recognition,now:Long,preview:Boolean=false):Recognition {
+         if(lastTime!=0L && now-lastTime>1500)reset()
+         lastTime=now
+         if(frame.squares.size!=64) { reset();return frame.copy(reliable=false) }
+@@ -73,7 +73,8 @@ class StableRecognition {
+                 val distance=h.map { it.distance }.average().toFloat()
+                 val margin=h.map { it.margin }.average().toFloat()
+                 // Original strict thresholds still apply to the aggregate, with at least two strict samples.
+-                val accepted=h.size>=3 && h.count { TemplateMatching.certain(it.distance,it.margin) }>=2 && TemplateMatching.certain(distance,margin)
++                val quick=preview && h.size==2 && h.all { it.certain && it.distance<=.018f && it.margin>=.30f }
++                val accepted=quick || h.size>=3 && h.count { TemplateMatching.certain(it.distance,it.margin) }>=2 && TemplateMatching.certain(distance,margin)
+                 s.copy(distance=distance,margin=margin,confidence=TemplateMatching.confidence(distance,margin),certain=accepted,stableFrames=h.size)
+             }
+         }
+diff --git a/app/src/main/java/com/chesslens/ScreenCaptureService.kt b/app/src/main/java/com/chesslens/ScreenCaptureService.kt
+index 8eff6c7..46dfda1 100644
+--- a/app/src/main/java/com/chesslens/ScreenCaptureService.kt
++++ b/app/src/main/java/com/chesslens/ScreenCaptureService.kt
+@@ -376,6 +376,7 @@ class ScreenCaptureService : Service() {
+     }
+     override fun onBind(intent:Intent?) : IBinder?=null
+     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
++        if(BuildConfig.IS_PRO && !Edition.valid()){stopSelf();return START_NOT_STICKY}
+         Edition.capture(this)
+         if(intent?.action=="STOP") { stopSelf();return START_NOT_STICKY }
+         if(projection!=null)return START_NOT_STICKY
+@@ -397,6 +398,7 @@ class ScreenCaptureService : Service() {
+             reader=ImageReader.newInstance(width,height,PixelFormat.RGBA_8888,3)
+             display=projection!!.createVirtualDisplay("ChessLens",width,height,metrics.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader!!.surface,null,null)
+             overlay=OverlayService(this,::command)
++            LiveSessions.capture(true)
+             controller=AnalysisController(enginePath)
+             status("Loading saved theme")
+             scope.launch {
+@@ -433,8 +435,8 @@ class ScreenCaptureService : Service() {
+     private fun rescan() { invalidateAnalysis();scanEpoch++;recognized=null;paused=false;status("Scanning board") }
+     private fun updateSettings(change:(LensSettings)->LensSettings) { scope.launch { SettingsRepository(this@ScreenCaptureService).update(change) } }
+     private fun command(c:String) {
+-        if(c=="autoplay" || c=="night") { autoplay(c=="night");return }
+-        if(c in listOf("stop","pause","calibrate","confirm","flip","rescan","theme","next"))stopAuto("Autoplay stopped")
++        if(c=="autoplay" || c=="night") { if(!BuildConfig.IS_PRO || !Edition.valid())return;autoplay(c=="night");return }
++        if(c in listOf("stop","pause","calibrate","confirm","flip","rescan","side-auto","side-black","side-white","theme","next"))stopAuto("Autoplay stopped")
+         when {
+             c=="next" -> { when { rect==null -> { manualBoard=false;rescan() };!hasTheme() -> { reloadTheme=true;rescan() };recognized!=null && (tracker?.initialized!=true || recovering) -> confirmPosition();else -> rescan() } }
+             c=="stop" -> shutdown("Stopped")
+@@ -453,6 +455,8 @@ class ScreenCaptureService : Service() {
+             c=="theme" -> themeMenu()
+             c=="confirm" -> confirmPosition()
+             c=="humanRefresh" -> invalidateAnalysis()
++            c=="side-auto" -> { updateSettings{it.copy(autoSide=true)};autoAttemptedKey="";promptedPositionKey="";rescan() }
++            c=="side-white" || c=="side-black" -> { val black=c=="side-black";updateSettings{it.copy(black=black,boardBlack=black,autoSide=false)} }
+             c=="flip" -> updateSettings { it.copy(black=!it.black,boardBlack=!it.black) }
+             c.startsWith("elo:") -> c.substringAfter(':').toIntOrNull()?.let { elo->updateSettings { it.copy(elo=elo.coerceIn(1350,2850)) } }
+             c.startsWith("club:") -> updateSettings { it.copy(club=c.substringAfter(':')=="true") }
+@@ -570,6 +574,7 @@ class ScreenCaptureService : Service() {
+         var lastDiagnosticAt=0L
+         val power=getSystemService(PowerManager::class.java)
+         while(currentCoroutineContext().isActive && !closed) {
++            if(BuildConfig.IS_PRO && !Edition.valid()){invalidateAnalysis();shutdown("Verify Pro to continue");return}
+             var frame:BoardFrame?=null
+             var image:android.media.Image?=null
+             try {
+@@ -651,7 +656,7 @@ class ScreenCaptureService : Service() {
+                     }
+                 }
+                 if(teachRequested)delay(220)
+-                delay(if(power.currentThermalStatus>=PowerManager.THERMAL_STATUS_MODERATE)350 else 78)
++                delay(if(power.currentThermalStatus>=PowerManager.THERMAL_STATUS_MODERATE)350 else if(!playRequested && recognized==null)50 else 78)
+                 if(token!=generation || paused || calibrating || owner.modalOpen)continue
+                 // Remove the preview once before the final clean-frame legality check.
+                 val preview=pending
+@@ -797,7 +802,7 @@ class ScreenCaptureService : Service() {
+                 }
+                 if(token!=generation || paused || calibrating || overlay?.modalOpen==true || hintReference!=null)continue
+                 val now=SystemClock.elapsedRealtime()
+-                val result=stableRecognition.update(raw,now)
++                val result=stableRecognition.update(raw,now,preview=!playRequested)
+                 if(!result.reliable) {
+                     val tracked=tracker?.takeIf { it.initialized }
+                     // A long gap clears the rolling history. Keep a running search only
+@@ -843,7 +848,7 @@ class ScreenCaptureService : Service() {
+                 }
+                 val key=String(result.board)
+                 if(previous!=key) { previous=key;recognized=null;invalidateAnalysis() }
+-                // StableRecognition already requires three consecutive observations per square.
++                // Fast confirmation is limited to clear, display-only positions.
+                 recognized=result.board.copyOf()
+                 boardWatch.position(now)
+                 if(SystemClock.elapsedRealtime()<engineRetryAt) { status("Engine restarting");delay(300);continue }
+@@ -852,6 +857,13 @@ class ScreenCaptureService : Service() {
+                 val initToken=generation
+                 val confirmed=pendingFen
+                 val waitingForMatch=replay?.clicked==true
++                if(options.autoSide && !playRequested && t.initialized && confirmed==null && !pendingNew &&
++                   !result.board.contentEquals(t.board) && result.board.reversedArray().contentEquals(t.board)){
++                    invalidateAnalysis()
++                    SettingsRepository(this@ScreenCaptureService).update { it.copy(black=!options.boardBlack,boardBlack=!options.boardBlack) }
++                    owner.controls.requestFrame()
++                    continue
++                }
+                 val newStart=t.initialized && !t.board.contentEquals(result.board) && result.board.count{it!='.'}==32 &&
+                     result.board.let { val initial=FenGenerator.board(ChessRules.INITIAL_FEN);it.contentEquals(initial)||it.reversedArray().contentEquals(initial) }
+                 if(waitingForMatch || (confirmed==null && !pendingNew && (newStart || (!t.initialized && autoAttemptedKey!=key) || request!=null))) {
+@@ -862,7 +874,7 @@ class ScreenCaptureService : Service() {
+                     }
+                     if(initToken!=generation || request!==queued || options!=settings)continue
+                     val bottom=side ?: if(!t.initialized && !waitingForMatch && promptedPositionKey!=key)NightRules.pawnBottom(result.board,options.boardBlack) else null
+-                    if(bottom!=null && (bottom!=options.boardBlack || bottom!=options.black)) {
++                    if((options.autoSide || playRequested) && bottom!=null && (bottom!=options.boardBlack || bottom!=options.black)) {
+                         // Reclassify fresh frames in the new coordinates before any engine request or tap.
+                         invalidateAnalysis()
+                         SettingsRepository(this@ScreenCaptureService).update { it.copy(black=bottom,boardBlack=bottom) }
+@@ -870,7 +882,7 @@ class ScreenCaptureService : Service() {
+                         continue
+                     }
+                     // A fresh start can arrive while a completed or interrupted game is still tracked.
+-                    if(waitingForMatch || (request!=null && side!=null)) {
++                    if(waitingForMatch || (side!=null && (request!=null || newStart || !t.initialized))) {
+                         if(side==null) { status("Auto Night • waiting for a new board");delay(250);continue }
+                         val accepted=withContext(Dispatchers.IO) { next.accept(result.board) }
+                         if(!accepted || initToken!=generation || request!==queued || (waitingForMatch && replay?.clicked!=true))continue
+@@ -995,11 +1007,11 @@ class ScreenCaptureService : Service() {
+                     searchJob=scope.launch {
+                         try {
+                             val level=MistakeLevel.read(this@ScreenCaptureService)
+-                            val search=opts.copy(candidates=3,engineVersion=19)
++                            val search=opts.copy(candidates=if(BuildConfig.IS_PRO)3 else 1,engineVersion=19)
+                             val rawLines=controller!!.analyze(position,search,legal) {
+                                 scope.launch { if(searchToken==generation)status("Engine restarting") }
+                             }
+-                            val answer=ClubReader.blend(position.fen,rawLines,level,if(opts.unlimited)2850 else opts.elo)
++                            val answer=if(!BuildConfig.IS_PRO)rawLines else ClubReader.blend(position.fen,rawLines,level,if(opts.unlimited)2850 else opts.elo)
+                             if(searchToken==generation && !paused && !calibrating && !recovering) {
+                                 if(targetApp!=null) {
+                                     val seconds=if(waitSeconds<0)kotlin.random.Random.nextInt(2,7) else waitSeconds
+@@ -1021,7 +1033,7 @@ class ScreenCaptureService : Service() {
+                                 check(moves.isNotEmpty()) { "No legal hint returned" }
+                                 hintReference=reference;hintMask=null
+                                 owner.board.apply { candidates=moves;invalidate() }
+-                                analysisStatus="ChessLens Human 1.0";status(analysisStatus,result.confidence)
++                                analysisStatus=if(BuildConfig.IS_PRO)"ChessLens Pro" else "Best move · ${moves.first().move}";status(analysisStatus,result.confidence)
+                             }
+                         } catch(e:CancellationException) { throw e }
+                         catch(e:Exception) {
+@@ -1052,6 +1064,7 @@ class ScreenCaptureService : Service() {
+         if(metrics.widthPixels!=width || metrics.heightPixels!=height)requestResize() else overlay?.dock() }
+     private fun shutdown(message:String) { if(!closed) { SessionState.status.value=LensStatus(message=message);stopSelf() } }
+     override fun onDestroy() {
++        LiveSessions.capture(false)
+         MoveAccess.live?.stopPlay=null;targetApp=null;queued=null;playId++
+         if(ocrJob!=null)Thread { readerResults.close() }.start()
+         closed=true;scope.cancel();searchJob?.cancel();controller?.close()
+diff --git a/app/src/main/java/com/chesslens/SettingsRepository.kt b/app/src/main/java/com/chesslens/SettingsRepository.kt
+index 3f7ff70..d2f84c4 100644
+--- a/app/src/main/java/com/chesslens/SettingsRepository.kt
++++ b/app/src/main/java/com/chesslens/SettingsRepository.kt
+@@ -14,12 +14,12 @@ data class LensSettings(val black:Boolean=false,val elo:Int=2400,val frequency:I
+     val engineVersion:Int=11,val queenOnly:Boolean=false,val nightLimit:Int=0,
+     val accent:Int=0xff91e3cc.toInt(),val wallpaper:String="",val mascot:String="",
+     val motion:Boolean=true,val iconSize:Int=38,val varied:Boolean=true,val club:Boolean=true,
+-    val adaptive:Boolean=true,val style:ClubStyle=ClubStyle.BALANCED)
++    val adaptive:Boolean=true,val style:ClubStyle=ClubStyle.BALANCED,val autoSide:Boolean=true)
+ class SettingsRepository(private val context:Context) {
+     private fun read(p:Preferences):LensSettings {
+         val legacy=p[intPreferencesKey("strength")] ?: 70
+         val black=p[booleanPreferencesKey("black")] ?: false
+-        return LensSettings(black=black,
++        val user=LensSettings(black=black,autoSide=p[booleanPreferencesKey("autoSide")] ?: true,
+             accent=p[intPreferencesKey("accent")] ?: 0xff91e3cc.toInt(),
+             wallpaper=p[stringPreferencesKey("wallpaper")].orEmpty(),
+             mascot=p[stringPreferencesKey("mascot")].orEmpty(),
+@@ -39,6 +39,8 @@ class SettingsRepository(private val context:Context) {
+             engineVersion=(p[intPreferencesKey("engineVersion")] ?: 11).coerceIn(1,19),
+             queenOnly=p[booleanPreferencesKey("queenOnly")] ?: false,
+             nightLimit=(p[intPreferencesKey("nightLimit")] ?: 0).coerceIn(0,100))
++        return if(BuildConfig.IS_PRO)user else user.copy(candidates=1,depth=13,time=300,club=false,
++            adaptive=false,varied=false,nightLimit=0,wallpaper="",mascot="",iconSize=38,engineVersion=19)
+     }
+     val flow=context.settingsStore.data.map(::read)
+     suspend fun migrate() { context.settingsStore.edit { p ->
+@@ -50,6 +52,7 @@ class SettingsRepository(private val context:Context) {
+     suspend fun update(change:(LensSettings)->LensSettings) { context.settingsStore.edit { p->write(p,change(read(p))) } }
+     suspend fun save(s:LensSettings) { context.settingsStore.edit { write(it,s) } }
+     private fun write(p:MutablePreferences,s:LensSettings) {
++        p[booleanPreferencesKey("autoSide")]=s.autoSide
+         p[booleanPreferencesKey("guideSeen")]=s.setupDone
+         p[intPreferencesKey("accent")]=s.accent
+         p[stringPreferencesKey("wallpaper")]=s.wallpaper
+diff --git a/app/src/main/java/com/chesslens/StockfishEngine.kt b/app/src/main/java/com/chesslens/StockfishEngine.kt
+index 866ccfe..9c3c1db 100644
+--- a/app/src/main/java/com/chesslens/StockfishEngine.kt
++++ b/app/src/main/java/com/chesslens/StockfishEngine.kt
+@@ -102,7 +102,7 @@ class StockfishEngine(path:String):Closeable {
+             val ranked=group?.toSortedMap()?.values?.distinctBy { it.move }?.take(s.candidates) ?: emptyList()
+             Pulse.remember(position.fen,ranked)
+             val best=ranked.firstOrNull()
+-            if(Pulse.name(position.fen)!=0 && best!=null){
++            if(BuildConfig.IS_PRO && Pulse.name(position.fen)!=0 && best!=null){
+              val u=Pulse.preferred(position.fen)
+              val row=ranked.find{it.move==u}
+              val pick=if(u!=null && u in legal && best.cp!=null && (Pulse.name(position.fen)==12 || (best.cp>=-75 && (row==null || row.cp!=null && best.cp-row.cp<=95))))row?:Candidate(u,"Book") else best
+diff --git a/app/src/pro/AndroidManifest.xml b/app/src/pro/AndroidManifest.xml
+new file mode 100644
+index 0000000..5aa392b
+--- /dev/null
++++ b/app/src/pro/AndroidManifest.xml
+@@ -0,0 +1,8 @@
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++    <application>
++        <service android:name=".MoveAccess" android:label="ChessLens Pro bot practice" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
++            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
++            <meta-data android:name="android.accessibilityservice" android:resource="@xml/move_access"/>
++        </service>
++    </application>
++</manifest>
+diff --git a/package-source.py b/package-source.py
+index f019e8f..de50dbc 100644
+--- a/package-source.py
++++ b/package-source.py
+@@ -8,7 +8,8 @@ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+     for p in sorted(root.rglob('*')):
+         rel=p.relative_to(root)
+         if p.name.startswith("libsf") and p.suffix==".so" or p.suffix==".nnue": continue
+-        if not p.is_file() or p==out or any(x in rel.parts for x in ['build','.gradle','.git']): continue
++        if not p.is_file() or p==out or any(x in rel.parts for x in ['build','.gradle','.git','.kotlin']): continue
++        if p.name.endswith('.so'): continue
+         if p.name in ['local.properties'] or p.suffix in ['.jks','.keystore','.apk']: continue
+         z.write(p,'ChessLens/'+str(rel))
+ print(out)

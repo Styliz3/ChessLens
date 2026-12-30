@@ -1,0 +1,55 @@
+name: Build ChessLens Android 1.2
+on:
+  push:
+    branches: [build/android-1.2]
+    paths:
+      - '.github/workflows/android-12.yml'
+      - 'downloads/1.2/android/**'
+permissions:
+  contents: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: downloads/1.2/android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+          cache-disabled: true
+      - name: Restore corresponding source and bundled engine
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 'https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.8/ChessLens-1.0.5.8.apk' -o base.apk
+          echo '1d7badc95ebf8f90cb727288318b01af3aa9a2f74346167160f7ea806c5638ef  base.apk' | sha256sum -c
+          unzip -p base.apk assets/ChessLens-source.zip > source.zip
+          unzip -q source.zip
+          unzip -p base.apk lib/arm64-v8a/libsf19.so > ChessLens/app/src/main/jniLibs/arm64-v8a/libsf19.so
+          cd ChessLens
+          patch -p1 < ../downloads/1.2/android/changes.patch
+          python3 package-source.py
+      - name: Assemble both release variants
+        working-directory: ChessLens
+        run: gradle --no-daemon :app:assembleFreeRelease :app:assembleProRelease
+      - name: Prepare unsigned output for local signing
+        run: |
+          mkdir -p unsigned
+          for variant in free pro; do
+            cp ChessLens/app/build/outputs/apk/$variant/release/*-unsigned.apk unsigned/$variant.apk
+          done
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" unsigned/
+          cd unsigned
+          sha256sum *.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-android-1.2
+          path: unsigned/
+          retention-days: 3
+          compression-level: 0
