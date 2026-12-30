@@ -1,12 +1,12 @@
 {
-  "pc": "1.2",
-  "ios": "1.2",
+  "pc": "1.2.1",
+  "ios": "1.2.1",
   "android": {
     "version": "1.2",
-    "code": 120,
-    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.2/ChessLens-Free-Android-1.2.apk",
-    "sha256": "da76fa78cbe5414116460fbf3e58d50d3a47903ecfd09e1c4720cf69db6dc555",
-    "install": "separate"
+    "code": 121,
+    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.2-free-r2/ChessLens-Free-Android-1.2.apk",
+    "sha256": "5a876ac2292d3f8cae76346698c1b453826eca7cefec33ecf5b23503b4b98ea5",
+    "install": "updates-free-1.2"
   },
   "androidTest": {
     "version": "1.0.4-beta3",
@@ -22,10 +22,10 @@
   },
   "androidLatest": {
     "version": "1.2",
-    "code": 120,
-    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.2/ChessLens-Free-Android-1.2.apk",
-    "sha256": "da76fa78cbe5414116460fbf3e58d50d3a47903ecfd09e1c4720cf69db6dc555",
-    "install": "separate"
+    "code": 121,
+    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.2-free-r2/ChessLens-Free-Android-1.2.apk",
+    "sha256": "5a876ac2292d3f8cae76346698c1b453826eca7cefec33ecf5b23503b4b98ea5",
+    "install": "updates-free-1.2"
   },
   "androidPrevious": {
     "version": "1.0.5.8",
@@ -35,10 +35,10 @@
   },
   "androidFree12": {
     "version": "1.2",
-    "code": 120,
-    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.2/ChessLens-Free-Android-1.2.apk",
-    "sha256": "da76fa78cbe5414116460fbf3e58d50d3a47903ecfd09e1c4720cf69db6dc555",
-    "install": "separate"
+    "code": 121,
+    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.2-free-r2/ChessLens-Free-Android-1.2.apk",
+    "sha256": "5a876ac2292d3f8cae76346698c1b453826eca7cefec33ecf5b23503b4b98ea5",
+    "install": "updates-free-1.2"
   },
   "iosPro": "1.2",
   "pcPro": "1.2",
