@@ -1,12 +1,19 @@
 diff --git a/README.md b/README.md
-index 198903e..e2bfec9 100644
+index 198903e..890a3b4 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,31 +1,8 @@
+@@ -1,31 +1,10 @@
 -# ChessLens 1.2.1
--
++# ChessLens 1.2 for Android
++Free has one local Stockfish suggestion and no activation or Accessibility service.
++Pro requires online verification. It adds multiple candidates, human-style choices, customisation and bot controls.
++These ARM64 builds have separate package names and can coexist with older versions.
++Analysis runs locally. The active session counter sends one random process ID while the app or overlay is active. It requires the presence worker.
++Use only for permitted practice. Includes GPLv3 sources and notices.
+ 
 -Android 10+ offline chess training overlay. Stockfish 11 ARM64/x86_64 binaries and the original dependencies are unchanged.
--
++Build with Android SDK 35 and JDK 17. Copy lib/arm64-v8a/libsf19.so from the supplied 1.0.5.8 APK into app/src/main/jniLibs/arm64-v8a/ if building from the in-app source export. Run python3 package-source.py then ./gradlew :app:assembleFreeRelease :app:assembleProRelease and sign each APK with your release keystore.
+ 
 -Start screen sharing, open your training/bot board and use Lens → Recalibrate Board Rectangle. Choose White/Black player color independently of the color at the bottom. Themes are stored in the app's private files and loaded on restart. Three local theme slots are available. Learn a theme only after explicitly confirming the standard starting arrangement, or manually label a current board with its full FEN. Manual learning adds the piece types actually present; unfamiliar/promoted types may need further labeling. Failed learning does not replace a valid saved theme. Rectangle calibration and Rescan preserve templates.
 -
 -Use Confirm position → New game to validate zero, one or two half-moves from the standard start, including an opponent's first move. For an existing game or recovery, enter the recognized placement plus confirmed side to move, castling rights, en passant target, halfmove counter and fullmove number. Missing history cannot be inferred from piece images. Explicitly choosing 0/1 for unknown counters resets draw/move counting. Normal tracking retains the base FEN and legal move history; recovery establishes a new confirmed base. Full historical reachability is not provable from a FEN; structural legality and king/turn, material, castling and en passant consistency are checked before native engine use.
@@ -34,14 +41,7 @@ index 198903e..e2bfec9 100644
 -
 -## 0.1.9 automatic board alignment
 -Start screen sharing and open the supported Neo/Green board. A lightweight color/grid detector locates the 8×8 rectangle automatically, checks grid edges each frame and searches again after movement, resizing or loss. Stale arrows are cleared. Detection rejects ambiguous multiple boards. Manual selection remains under Board setup; Find board automatically re-enables tracking. Recognition confidence and legal-position checks are unchanged. Unknown mid-game metadata still requires confirmation. No emulator or phone verification was performed.
-+# ChessLens 1.2 for Android
-+Free has one local Stockfish suggestion and no activation or Accessibility service.
-+Pro requires online verification. It adds multiple candidates, human-style choices, customisation and bot controls.
-+These ARM64 builds have separate package names and can coexist with older versions.
-+Analysis runs locally. The active session counter sends one random process ID while the app or overlay is active. It requires the presence worker.
-+Use only for permitted practice. Includes GPLv3 sources and notices.
-+
-+Build with Android SDK 35 and JDK 17. Copy lib/arm64-v8a/libsf19.so from the supplied 1.0.5.8 APK into app/src/main/jniLibs/arm64-v8a/ if building from the in-app source export. Run python3 package-source.py then ./gradlew :app:assembleFreeRelease :app:assembleProRelease and sign each APK with your release keystore.
++Turn on Streamer mode before recording. It applies Android secure-window protection to ChessLens surfaces. Other recorders may interrupt projection or blank a region. The system notification and permission prompts belong to Android and remain visible.
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
 index 2d1d148..0a2ef46 100644
 --- a/app/build.gradle.kts
@@ -172,6 +172,28 @@ index feab127..32708ae 100644
          return when {
              w.count{it>=5}*3>=w.size*2 && d.count{it<=2}*3>=d.size*2 -> mappedBlack
              d.count{it>=5}*3>=d.size*2 && w.count{it<=2}*3>=w.size*2 -> !mappedBlack
+diff --git a/app/src/main/java/com/chesslens/ConfigFiles.kt b/app/src/main/java/com/chesslens/ConfigFiles.kt
+index 16abbab..b2f4b70 100644
+--- a/app/src/main/java/com/chesslens/ConfigFiles.kt
++++ b/app/src/main/java/com/chesslens/ConfigFiles.kt
+@@ -28,7 +28,7 @@ class ConfigFiles: Fragment(){
+    intent.type=when(i){0->"application/json";1->"*/*";else->"application/zip"}
+    if(i!=1)intent.putExtra(Intent.EXTRA_TITLE,if(i==0)"ChessLens.json" else "ChessLens-source.zip")
+    try{startActivityForResult(intent,i+1)}catch(_:Exception){note("No file picker available.")}
+-  }.setNegativeButton("Cancel",null).show()
++  }.setNegativeButton("Cancel",null).create().let { StreamPrivacy.show(it) }
+  }
+  override fun onActivityResult(code:Int,result:Int,data:Intent?){
+   if(result!=Activity.RESULT_OK || code !in 1..3)return
+@@ -62,7 +62,7 @@ class ConfigFiles: Fragment(){
+        repo.update { old->require(!SessionState.status.value.running && old==current);ConfigCodec.apply(old,v) }
+        note("Config applied.")
+       }catch(_:Exception){note("Settings changed or a session started. Import again.")}
+-     }}.show()
++     }}.create().let { StreamPrivacy.show(it) }
+    }catch(_:Exception){note(if(code==2)"Invalid or unreadable ChessLens config. Select a JSON file up to 16 KB." else "Could not save this file.")}
+   }
+  }
 diff --git a/app/src/main/java/com/chesslens/Edition.java b/app/src/main/java/com/chesslens/Edition.java
 index 37b036a..2b77723 100644
 --- a/app/src/main/java/com/chesslens/Edition.java
@@ -330,7 +352,7 @@ index 0000000..f59d473
 +    }
 +}
 diff --git a/app/src/main/java/com/chesslens/MainActivity.kt b/app/src/main/java/com/chesslens/MainActivity.kt
-index 4dee79d..bb16854 100644
+index 4dee79d..45d4092 100644
 --- a/app/src/main/java/com/chesslens/MainActivity.kt
 +++ b/app/src/main/java/com/chesslens/MainActivity.kt
 @@ -18,6 +18,7 @@ class MainActivity: Activity(){
@@ -341,7 +363,13 @@ index 4dee79d..bb16854 100644
   private fun dp(i:Int)=(i*resources.displayMetrics.density).toInt()
   private val palette=listOf("Lagoon" to 0xff66e6ca.toInt(),"Iris" to 0xffbea4ff.toInt(),"Ember" to 0xffffab7b.toInt(),"Glacier" to 0xff85cbff.toInt())
   private val themePrefs by lazy { getSharedPreferences("palette",0) }
-@@ -69,10 +70,12 @@ class MainActivity: Activity(){
+@@ -64,15 +65,17 @@ class MainActivity: Activity(){
+  }
+  private fun save(change:(LensSettings)->LensSettings){jobs.launch{repo.update(change)}}
+  override fun onCreate(state:Bundle?){
+-  super.onCreate(state);window.statusBarColor=Color.BLACK;window.navigationBarColor=Color.BLACK
++  super.onCreate(state);StreamPrivacy.track(window);window.statusBarColor=Color.BLACK;window.navigationBarColor=Color.BLACK
+   val root=ScrollView(this).apply{setBackgroundColor(0xff0a1018.toInt())}
    page=stack().apply{setPadding(dp(18),dp(32),dp(18),dp(48))}
    root.addView(page);setContentView(root)
    jobs.launch{repo.migrate();render(repo.flow.first())}
@@ -355,7 +383,7 @@ index 4dee79d..bb16854 100644
    if(Edition.pro(this)){
     val row=LinearLayout(this)
     palette.forEachIndexed{i,pair->
-@@ -84,23 +87,29 @@ class MainActivity: Activity(){
+@@ -84,23 +87,34 @@ class MainActivity: Activity(){
     }
     add(row)
    }
@@ -374,6 +402,11 @@ index 4dee79d..bb16854 100644
 +  })
    note=label("");add(note)
    start=button("Start session",true){begin()};add(start);refresh()
++  add(stack().apply{
++   background=bg(0xff151d28.toInt());setPadding(dp(16),dp(4),dp(16),dp(10))
++   toggle("Streamer mode",StreamPrivacy.enabled(this@MainActivity)){on->StreamPrivacy.set(this@MainActivity,on)}
++   addView(label("Keep arrows and controls on your phone. Ask Android to hide them in captures. Some recorders show a black area or interrupt tracking.",13f))
++  })
    group("Analysis"){
     toggle("Full strength",s.unlimited){v->save{it.copy(unlimited=v)}}
     slider("Strength",s.elo,1350,2850,50){v->save{it.copy(elo=v,unlimited=false)}}
@@ -390,7 +423,7 @@ index 4dee79d..bb16854 100644
    }
    group("Appearance"){
     toggle("Motion",s.motion){v->getSharedPreferences("ui",0).edit().putBoolean("motion",v).apply();save{it.copy(motion=v)}}
-@@ -115,15 +124,16 @@ class MainActivity: Activity(){
+@@ -115,22 +129,25 @@ class MainActivity: Activity(){
     }
    }
    group("Setup & help"){
@@ -412,9 +445,10 @@ index 4dee79d..bb16854 100644
   }
   private fun refresh(){
    if(!::start.isInitialized)return
-@@ -131,6 +141,8 @@ class MainActivity: Activity(){
+   val running=SessionState.status.value.running
    start.text=if(running)"End session" else if(!Settings.canDrawOverlays(this))"Allow floating Lens" else "Start session"
-   note.text=if(running)SessionState.status.value.message else if(!Settings.canDrawOverlays(this))"Allow Lens to draw arrows over the board." else "Screen analysis runs on this phone."
+-  note.text=if(running)SessionState.status.value.message else if(!Settings.canDrawOverlays(this))"Allow Lens to draw arrows over the board." else "Screen analysis runs on this phone."
++  note.text=if(running)SessionState.status.value.message else if(!Settings.canDrawOverlays(this))"Allow Lens to draw arrows over the board." else if(SessionState.status.value.message.startsWith("Screen sharing ended"))SessionState.status.value.message else "Screen analysis runs on this phone."
   }
 + override fun onStart(){super.onStart();LiveSessions.foreground(true)}
 + override fun onStop(){LiveSessions.foreground(false);super.onStop()}
@@ -422,7 +456,7 @@ index 4dee79d..bb16854 100644
   private fun begin(){
    if(Edition.pro(this)&&!Edition.valid()){Edition.resume(this);return}
 diff --git a/app/src/main/java/com/chesslens/OverlayService.kt b/app/src/main/java/com/chesslens/OverlayService.kt
-index 4029b33..cf5a474 100644
+index 4029b33..a441cf0 100644
 --- a/app/src/main/java/com/chesslens/OverlayService.kt
 +++ b/app/src/main/java/com/chesslens/OverlayService.kt
 @@ -378,7 +378,7 @@ class OverlayService(private val context: Context, private val command: (String)
@@ -434,7 +468,14 @@ index 4029b33..cf5a474 100644
          controls.mode=if(!enabled)"" else if(night)"Night" else "Auto"
          controls.keepScreenOn=enabled
          if(!enabled)controls.bubble.overlay.clear()
-@@ -399,11 +399,12 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -393,17 +393,18 @@ class OverlayService(private val context: Context, private val command: (String)
+     private val boardParams=params(-1,-1,baseFlags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE).apply { alpha=.65f }
+     private val controlsParams=params(-2,-2,baseFlags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()).apply { x=12; y=65 }
+     init {
+-        wm.addView(board,boardParams);wm.addView(controls,controlsParams)
++        StreamPrivacy.add(wm,board,boardParams);StreamPrivacy.add(wm,controls,controlsParams)
+         controls.status.setOnClickListener { choose("Session status",listOf(SessionState.status.value.message,"Close")){ } }
+         playControl=controls.button("Auto Play") { collapse();command("autoplay") }
          nextControl=controls.button("Find board",primary=true) { collapse();command("next") }
          val pause=controls.button("Pause") { command("pause") };controls.pauseButton=pause
          controls.dismissButton.setOnClickListener { collapse() }
@@ -459,6 +500,88 @@ index 4029b33..cf5a474 100644
          outlineControl.text=if(s.outline)"Hide board outline" else "Show board outline"
          opacityControl.text="Hint opacity · ${(s.opacity*100).toInt()}%"
          updatingSettings=false
+@@ -586,13 +587,13 @@ class OverlayService(private val context: Context, private val command: (String)
+     fun choose(title:String,items:List<String>,selected:(Int)->Unit) {
+         collapse();dialog?.dismiss()
+         val d=AlertDialog.Builder(context).setTitle(title).setItems(items.toTypedArray()) { _,i->selected(i) }.setNegativeButton("Cancel",null).create()
+-        dialog=d;d.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);d.show()
++        dialog=d;d.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);StreamPrivacy.show(d)
+     }
+     fun input(title:String,message:String,initial:String,submit:(String)->Unit) {
+         collapse();dialog?.dismiss()
+         val edit=EditText(context).apply { setText(initial);setSingleLine(false);setSelectAllOnFocus(false) }
+         val d=AlertDialog.Builder(context).setTitle(title).setMessage(message).setView(edit).setPositiveButton("Confirm",null).setNegativeButton("Cancel",null).create()
+-        dialog=d;d.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);d.show()
++        dialog=d;d.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);StreamPrivacy.show(d)
+         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+             try { submit(edit.text.toString().trim());d.dismiss() }
+             catch(e:IllegalArgumentException) { edit.error=e.message ?: "Check the position" }
+@@ -642,7 +643,7 @@ class OverlayService(private val context: Context, private val command: (String)
+             addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+             setGravity(if((board.board?.centerY()?:0f)>context.resources.displayMetrics.heightPixels/2)Gravity.TOP else Gravity.BOTTOM)
+         }
+-        dialog=d;d.show();d.window?.setLayout(minOf(px(366),context.resources.displayMetrics.widthPixels-px(16)),-2)
++        dialog=d;StreamPrivacy.show(d);d.window?.setLayout(minOf(px(366),context.resources.displayMetrics.widthPixels-px(16)),-2)
+     }
+     private fun detailedPosition(pieces:CharArray,blackBottom:Boolean,onCancel:()->Unit,submit:(String)->Unit) {
+         collapse();dialog?.dismiss()
+@@ -671,7 +672,7 @@ class OverlayService(private val context: Context, private val command: (String)
+         val d=AlertDialog.Builder(context).setTitle("Whose turn is it?").setView(scroll).setPositiveButton("Use this position",null).setNegativeButton("Cancel",null).create()
+         var confirmed=false
+         d.setOnDismissListener { if(!confirmed)onCancel() }
+-        dialog=d;d.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);d.show()
++        dialog=d;d.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);StreamPrivacy.show(d)
+         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+             try {
+                 require(turns.checkedRadioButtonId!=-1) { "Select White or Black to move" }
+@@ -697,7 +698,7 @@ class OverlayService(private val context: Context, private val command: (String)
+         }
+         val scroll=ScrollView(context).apply { addView(body) }
+         val d=AlertDialog.Builder(context).setTitle("Teach this piece theme once").setView(scroll).setPositiveButton("Save samples",null).setNeutralButton("All at start",null).setNegativeButton("Cancel",null).create()
+-        dialog=d;d.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);d.setOnDismissListener { image.recycle() };d.show()
++        dialog=d;d.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);d.setOnDismissListener { image.recycle() };StreamPrivacy.show(d)
+         fun save(samples:Map<Int,Char>?) {
+             d.setCancelable(false)
+             listOf(-1,-2,-3).forEach { d.getButton(it).isEnabled=false }
+@@ -790,7 +791,7 @@ class OverlayService(private val context: Context, private val command: (String)
+                 }
+             }
+             calibration=v
+-            wm.addView(v,layout)
++            StreamPrivacy.add(wm,v,layout)
+             // Hide existing overlays only after WindowManager accepts the calibration window.
+             board.visibility=View.GONE;controls.visibility=View.GONE
+             v.visibility=View.VISIBLE;v.alpha=1f;v.requestLayout();v.postInvalidateOnAnimation()
+diff --git a/app/src/main/java/com/chesslens/Pulse.kt b/app/src/main/java/com/chesslens/Pulse.kt
+index cb98dbf..f0ec12d 100644
+--- a/app/src/main/java/com/chesslens/Pulse.kt
++++ b/app/src/main/java/com/chesslens/Pulse.kt
+@@ -168,7 +168,7 @@ class StatsPanel(val host:MistakeLevel,val notifyChange:()->Unit){
+   if(bar!=null)return
+   val t=TextView(c).apply{setTextColor(0xffbbffe2.toInt());textSize=13f;setPadding(dp(13),dp(8),dp(13),dp(8));background=GradientDrawable().apply{setColor(0xe5101b28.toInt());setCornerRadius(dp(22).toFloat())}}
+   val params=WindowManager.LayoutParams(-2,-2,2038,24,PixelFormat.TRANSLUCENT).apply{gravity=Gravity.TOP or Gravity.CENTER_HORIZONTAL;y=dp(5)}
+-  try{wm.addView(t,params)}catch(_:Exception){return}
++  try{StreamPrivacy.add(wm,t,params)}catch(_:Exception){return}
+   bar=t;Pulse.render={s->t.post{t.text=s}};Pulse.emit()
+  }
+  fun attach(){
+@@ -187,10 +187,12 @@ class StatsPanel(val host:MistakeLevel,val notifyChange:()->Unit){
+   fun title(){btn.text=label+" · "+Pulse.names.getOrElse(prefs.getInt(key,0)){"Automatic"}}
+   title();btn.setAllCaps(false)
+   btn.setOnClickListener{
+-   val menu=PopupMenu(c,btn)
+-   for(i in indices)menu.menu.add(0,i,0,Pulse.names[i])
+-   menu.setOnMenuItemClickListener{prefs.edit().putInt(key,it.itemId).apply();title();update();notifyChange();true}
+-   menu.show()
++   val dialog=android.app.AlertDialog.Builder(c).setTitle(label)
++    .setItems(indices.map { Pulse.names[it] }.toTypedArray()){_,pos->
++     prefs.edit().putInt(key,indices[pos]).apply();title();update();notifyChange()
++    }.create()
++   if(c !is android.app.Activity)dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
++   StreamPrivacy.show(dialog)
+   }
+   host.addView(btn)
+  }
 diff --git a/app/src/main/java/com/chesslens/RecognitionEvidence.kt b/app/src/main/java/com/chesslens/RecognitionEvidence.kt
 index a5d2162..a96a773 100644
 --- a/app/src/main/java/com/chesslens/RecognitionEvidence.kt
@@ -483,10 +606,18 @@ index a5d2162..a96a773 100644
              }
          }
 diff --git a/app/src/main/java/com/chesslens/ScreenCaptureService.kt b/app/src/main/java/com/chesslens/ScreenCaptureService.kt
-index 8eff6c7..46dfda1 100644
+index 8eff6c7..af74693 100644
 --- a/app/src/main/java/com/chesslens/ScreenCaptureService.kt
 +++ b/app/src/main/java/com/chesslens/ScreenCaptureService.kt
-@@ -376,6 +376,7 @@ class ScreenCaptureService : Service() {
+@@ -369,13 +369,14 @@ class ScreenCaptureService : Service() {
+         status(if(paused)"Paused" else "Looking for your board")
+     }
+     private val callback=object:MediaProjection.Callback() {
+-        override fun onStop() { shutdown("Screen sharing ended") }
++        override fun onStop() { shutdown("Screen sharing ended. Another recorder may have taken over.") }
+         override fun onCapturedContentResize(w:Int,h:Int) {
+             if(w>0 && h>0 && (w!=width || h!=height))requestResize()
+         }
      }
      override fun onBind(intent:Intent?) : IBinder?=null
      override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
@@ -669,6 +800,72 @@ index 866ccfe..9c3c1db 100644
               val u=Pulse.preferred(position.fen)
               val row=ranked.find{it.move==u}
               val pick=if(u!=null && u in legal && best.cp!=null && (Pulse.name(position.fen)==12 || (best.cp>=-75 && (row==null || row.cp!=null && best.cp-row.cp<=95))))row?:Candidate(u,"Book") else best
+diff --git a/app/src/main/java/com/chesslens/StreamPrivacy.kt b/app/src/main/java/com/chesslens/StreamPrivacy.kt
+new file mode 100644
+index 0000000..d736f1b
+--- /dev/null
++++ b/app/src/main/java/com/chesslens/StreamPrivacy.kt
+@@ -0,0 +1,48 @@
++package com.chesslens
++
++import android.app.Dialog
++import android.content.Context
++import android.view.View
++import android.view.Window
++import android.view.WindowManager
++import java.util.WeakHashMap
++
++/** Only ChessLens surfaces are protected. Never alter another app's window. */
++internal object StreamPrivacy {
++    private const val SECURE = WindowManager.LayoutParams.FLAG_SECURE
++    private val overlays = WeakHashMap<View, WindowManager.LayoutParams>()
++    private val windows = WeakHashMap<Window, Boolean>()
++    fun enabled(c: Context) = c.getSharedPreferences("private_display", 0).getBoolean("streamer", false)
++    private fun flags(current:Int, on:Boolean) = if (on) current or SECURE else current and SECURE.inv()
++
++    fun track(w: Window) {
++        windows[w]=true
++        apply(w,enabled(w.context))
++    }
++    private fun apply(w: Window, on: Boolean) {
++        if (on) w.addFlags(SECURE) else w.clearFlags(SECURE)
++    }
++    fun show(d:Dialog) {
++        d.window?.let { track(it) }
++        d.show()
++    }
++    fun add(manager:WindowManager, view:View, layout:WindowManager.LayoutParams) {
++        layout.flags=flags(layout.flags,enabled(view.context))
++        manager.addView(view,layout)
++        overlays[view]=layout
++    }
++    fun set(c: Context, on:Boolean) {
++        c.getSharedPreferences("private_display",0).edit().putBoolean("streamer",on).apply()
++        windows.keys.toList().forEach { apply(it,on) }
++        for ((view,layout) in overlays.toMap()) {
++            if (!view.isAttachedToWindow) continue
++            layout.flags=flags(layout.flags,on)
++            try {
++                view.context.getSystemService(WindowManager::class.java).updateViewLayout(view,layout)
++            } catch (_: IllegalArgumentException) {
++                // A window can detach while the projection is being torn down.
++                if (on) view.visibility=View.GONE
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/com/chesslens/ThemePhoto.kt b/app/src/main/java/com/chesslens/ThemePhoto.kt
+index fcb0571..7446cc0 100644
+--- a/app/src/main/java/com/chesslens/ThemePhoto.kt
++++ b/app/src/main/java/com/chesslens/ThemePhoto.kt
+@@ -62,6 +62,6 @@ class ThemePhoto:Fragment(){
+     }.getOrElse{it.message?:"Training failed. Check crop."}
+     a.runOnUiThread{note(msg)}
+    }.start()
+-  }.show()
++  }.create().let { StreamPrivacy.show(it) }
+  }
+ }
 diff --git a/app/src/pro/AndroidManifest.xml b/app/src/pro/AndroidManifest.xml
 new file mode 100644
 index 0000000..5aa392b
