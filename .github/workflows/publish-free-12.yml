@@ -1,4 +1,4 @@
-name: Publish ChessLens Free 1.2
+name: Publish ChessLens Free 1.2 engine settings
 on:
   push:
     branches: [release/free-1.2]
@@ -30,4 +30,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: downloads/1.2/free
         run: |
-          gh release create v1.2 --target "$GITHUB_SHA" --title "ChessLens Free 1.2" --notes "No licence required. Includes a single local suggestion, automatic board orientation and adjustable arrows. Android 10+ ARM64 installs separately. Streamer mode uses Android secure windows. Some recorders may blank part of the screen or interrupt sharing. The live count requires an available service. PC uses Chrome or Edge. On iPhone and iPad, use Safari with Userscripts. Use only in permitted practice." ChessLens-Free-Android-1.2.apk ChessLens-Free-PC-1.2.zip ChessLens-Free-iOS-1.2.zip SHA256SUMS
+          gh release create v1.2-free-r2 --target "$GITHUB_SHA" --title "ChessLens Free 1.2 · Engine settings" --notes "No licence required. Choose Fast, Thinking or Human. Set mistake probability from 0 to 100%, depth, thinking time, Elo, evaluation, Gambit mode and one to three suggestions. A weaker move is possible only when the engine finds a suitable alternative. Android 10+ ARM64 build 121 updates the original Free 1.2 package. Streamer mode uses Android secure windows. Some recorders may blank part of the screen or interrupt sharing. The live count requires an available service. PC uses Chrome or Edge. On iPhone and iPad, use Safari with Userscripts. Use only in permitted practice." ChessLens-Free-Android-1.2.apk ChessLens-Free-PC-1.2.zip ChessLens-Free-iOS-1.2.zip SHA256SUMS
