@@ -1,11 +1,12 @@
 {
-  "pc": "1.0.5.10",
-  "ios": "1.0.5.10",
+  "pc": "1.2",
+  "ios": "1.2",
   "android": {
-    "version": "1.0.5.8",
-    "code": 115,
-    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.8/ChessLens-1.0.5.8.apk",
-    "sha256": "1d7badc95ebf8f90cb727288318b01af3aa9a2f74346167160f7ea806c5638ef"
+    "version": "1.2",
+    "code": 120,
+    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.2/ChessLens-Free-Android-1.2.apk",
+    "sha256": "da76fa78cbe5414116460fbf3e58d50d3a47903ecfd09e1c4720cf69db6dc555",
+    "install": "separate"
   },
   "androidTest": {
     "version": "1.0.4-beta3",
@@ -20,15 +21,31 @@
     "sha256": "1d7badc95ebf8f90cb727288318b01af3aa9a2f74346167160f7ea806c5638ef"
   },
   "androidLatest": {
+    "version": "1.2",
+    "code": 120,
+    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.2/ChessLens-Free-Android-1.2.apk",
+    "sha256": "da76fa78cbe5414116460fbf3e58d50d3a47903ecfd09e1c4720cf69db6dc555",
+    "install": "separate"
+  },
+  "androidPrevious": {
     "version": "1.0.5.8",
     "code": 115,
     "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.8/ChessLens-1.0.5.8.apk",
     "sha256": "1d7badc95ebf8f90cb727288318b01af3aa9a2f74346167160f7ea806c5638ef"
   },
-  "androidPrevious": {
-    "version": "1.0.5.4",
-    "code": 111,
-    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.0.5.4/ChessLens-1.0.5.4.apk",
-    "sha256": "14e8a0c6d2b52457dccb58277360e562c887241e8dd0493e70798ecc1b9f60d1"
+  "androidFree12": {
+    "version": "1.2",
+    "code": 120,
+    "url": "https://github.com/Styliz3/ChessLens/releases/download/v1.2/ChessLens-Free-Android-1.2.apk",
+    "sha256": "da76fa78cbe5414116460fbf3e58d50d3a47903ecfd09e1c4720cf69db6dc555",
+    "install": "separate"
+  },
+  "iosPro": "1.2",
+  "pcPro": "1.2",
+  "androidPro12": {
+    "version": "1.2",
+    "code": 120,
+    "distribution": "direct",
+    "sha256": "6d285ef44a7c887784be8fde6cf53311a793e9e8e6ca8a7c0449aca88d1e5f2b"
   }
 }
