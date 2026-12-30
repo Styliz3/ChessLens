@@ -47,9 +47,15 @@ jobs:
           cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" unsigned/
           cd unsigned
           sha256sum *.apk > SHA256SUMS
+          for variant in free pro; do
+            zstd -q --long=27 --patch-from=../base.apk "$variant.apk" -o "$variant.apk.zst"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: unsigned-android-1.2
-          path: unsigned/
+          path: |
+            unsigned/*.zst
+            unsigned/apksigner.jar
+            unsigned/SHA256SUMS
           retention-days: 3
           compression-level: 0

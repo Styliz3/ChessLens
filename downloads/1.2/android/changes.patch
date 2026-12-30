@@ -866,6 +866,25 @@ index fcb0571..7446cc0 100644
 +  }.create().let { StreamPrivacy.show(it) }
   }
  }
+diff --git a/app/src/main/java/com/chesslens/TrainingSetup.kt b/app/src/main/java/com/chesslens/TrainingSetup.kt
+index 6129dac..5a968c6 100644
+--- a/app/src/main/java/com/chesslens/TrainingSetup.kt
++++ b/app/src/main/java/com/chesslens/TrainingSetup.kt
+@@ -53,3 +53,14 @@ fun TrainingSetup(overlay:Boolean,access:Boolean,openOverlay:()->Unit,openAccess
+         }
+     }
+ }
++
++@Composable
++private fun GuideStep(number:String,title:String,description:String) {
++    Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
++        Text(number,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
++        Column {
++            Text(title,fontWeight=FontWeight.SemiBold)
++            Text(description,style=MaterialTheme.typography.bodyMedium)
++        }
++    }
++}
 diff --git a/app/src/pro/AndroidManifest.xml b/app/src/pro/AndroidManifest.xml
 new file mode 100644
 index 0000000..5aa392b
