@@ -195,28 +195,71 @@ index 16abbab..b2f4b70 100644
    }
   }
 diff --git a/app/src/main/java/com/chesslens/Edition.java b/app/src/main/java/com/chesslens/Edition.java
-index 37b036a..d46a484 100644
+index 37b036a..82a9997 100644
 --- a/app/src/main/java/com/chesslens/Edition.java
 +++ b/app/src/main/java/com/chesslens/Edition.java
-@@ -18,7 +18,7 @@ public final class Edition {
+@@ -18,8 +18,43 @@ public final class Edition {
   static final Handler ui=new Handler(Looper.getMainLooper());
   static final ExecutorService queue=Executors.newFixedThreadPool(2);
   static final String site="https://styliz3.github.io/ChessLens/";
 - static boolean pro(Context c){return c.getPackageName().endsWith(".propreview");}
+- static long until,lastCheck;
 + static boolean pro(Context c){return BuildConfig.IS_PRO;}
-  static long until,lastCheck;
++ private static long lastCheck;
++ private static final class Entitlement {
++  final long start, end;
++  final File activation;
++  Entitlement(Context c,long issued){
++   activation=file(c);start=issued;end=issued+120000;
++  }
++  boolean current(){
++   long now=SystemClock.elapsedRealtime();
++   return now>=start && now<end;
++  }
++ }
++ private static volatile Entitlement lease;
++ private static final String RELEASE_SHA256="51447091f7008e7b58e8913eee6ed4dd08a716ebf8941a9d146486200af518ee";
++ static boolean publisher(Context c){
++  if(!BuildConfig.IS_PRO)return true;
++  try{
++   if(!"com.chesslens.v12.propreview".equals(c.getPackageName()))return false;
++   android.content.pm.PackageInfo pkg=c.getPackageManager().getPackageInfo(c.getPackageName(),android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
++   if(pkg.signingInfo==null||pkg.signingInfo.hasMultipleSigners())return false;
++   android.content.pm.Signature[] signers=pkg.signingInfo.getApkContentsSigners();
++   return signers!=null && signers.length==1 &&
++       RELEASE_SHA256.equals(hex(MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray())));
++  }catch(Exception e){return false;}
++ }
++ static boolean trusted(Activity a){
++  if(publisher(a))return true;
++  stop();ui.removeCallbacks(heartbeat);
++  Toast.makeText(a,"This Pro copy could not be verified. Reinstall the publisher’s APK.",Toast.LENGTH_LONG).show();
++  a.finishAndRemoveTask();return false;
++ }
++ static boolean engineAllowed(){
++  if(!BuildConfig.IS_PRO)return true;
++  Entitlement token=lease;
++  return token!=null && token.current() && token.activation.length()==72;
++ }
   static boolean busy;
   static WeakReference<Activity> owner=new WeakReference<>(null);
-@@ -34,7 +34,7 @@ public final class Edition {
+  static WeakReference<Service> service=new WeakReference<>(null);
+@@ -30,11 +65,11 @@ public final class Edition {
+  }
+  static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte v:b)s.append(String.format(java.util.Locale.US,"%02x",v&255));return s.toString();}
+  static String random(){byte[] b=new byte[32];new SecureRandom().nextBytes(b);return hex(b);}
+- static boolean valid(){return SystemClock.elapsedRealtime()<until;}
++ static boolean valid(){Entitlement token=lease;return token!=null&&token.current();}
   static boolean alive(Activity a){return a!=null&&!a.isFinishing()&&!a.isDestroyed();}
   public static void capture(Service s){if(pro(s)){service=new WeakReference<>(s);if(!valid())s.stopSelf();}}
-  static void stop(){until=0;Service s=service.get();if(s!=null)s.stopSelf();}
+- static void stop(){until=0;Service s=service.get();if(s!=null)s.stopSelf();}
 - static File file(Context c){return new File(c.getNoBackupFilesDir(),"activation.json");}
++ static void stop(){lease=null;Service s=service.get();if(s!=null)s.stopSelf();}
 + static File file(Context c){return new File(c.getNoBackupFilesDir(),"activation-v12.dat");}
   static JSONObject read(InputStream stream)throws Exception{
    try(BufferedReader in=new BufferedReader(new InputStreamReader(stream,"UTF-8"))){
     StringBuilder b=new StringBuilder();String line;while((line=in.readLine())!=null){b.append(line);if(b.length()>16384)throw new IOException();}
-@@ -50,7 +50,7 @@ public final class Edition {
+@@ -50,12 +85,13 @@ public final class Edition {
      byte[] b=data.toString().getBytes("UTF-8");h.setFixedLengthStreamingMode(b.length);
      try(OutputStream o=h.getOutputStream()){o.write(b);}
     }
@@ -225,7 +268,20 @@ index 37b036a..d46a484 100644
     if(h.getResponseCode()!=200)throw new IOException();
     return read(h.getInputStream());
    }finally{h.disconnect();}
-@@ -77,9 +77,9 @@ public final class Edition {
+  }
+  public static void resume(Activity a){
++  if(!trusted(a))return;
+   boolean fresh=owner.get()!=a;owner=new WeakReference<>(a);
+   if(!pro(a)){updates(a);return;}
+   if(fresh||!valid()){
+@@ -71,28 +107,29 @@ public final class Edition {
+  };
+  static void request(Context c,String action){
+   if(busy)return;ui.removeCallbacks(heartbeat);
++  if(!publisher(c)){stop();Activity a=owner.get();if(alive(a))trusted(a);return;}
+   if(action.equals("remove")){stop();file(c).delete();if(alive(owner.get()))show(owner.get(),"Key removed from this app.");return;}
+   busy=true;
+   long start=SystemClock.elapsedRealtime();
    queue.execute(()->{
     int result=0;
     try{
@@ -237,12 +293,15 @@ index 37b036a..d46a484 100644
     }catch(Exception ignored){}
     final int r=result;
     ui.post(()->{
-@@ -88,11 +88,11 @@ public final class Edition {
-      ui.postDelayed(heartbeat,Math.min(30000,Math.max(1,until-SystemClock.elapsedRealtime())));return;
+     busy=false;Activity a=owner.get();
+     if(r==0&&action.equals("check")&&valid()){
+-     ui.postDelayed(heartbeat,Math.min(30000,Math.max(1,until-SystemClock.elapsedRealtime())));return;
++     ui.postDelayed(heartbeat,Math.min(30000,Math.max(1,lease.end-SystemClock.elapsedRealtime())));return;
      }
-     if(r==1&&!action.equals("remove")){
+-    if(r==1&&!action.equals("remove")){
 -     until=start+900000;ui.postDelayed(heartbeat,600000);
-+     until=start+120000;ui.postDelayed(heartbeat,60000);
++    if(r==1&&publisher(c)&&file(c).isFile()&&SystemClock.elapsedRealtime()-start<120000&&!action.equals("remove")){
++     lease=new Entitlement(c,start);ui.postDelayed(heartbeat,60000);
       if(alive(a)&&screen!=null)show(a,"Lifetime license active");
      }else{
       stop();
@@ -251,7 +310,7 @@ index 37b036a..d46a484 100644
       if(alive(a))show(a,r==2?"Key inactive. Check your license.":"Service unavailable. Retry online.");
      }
     });
-@@ -108,19 +108,19 @@ public final class Edition {
+@@ -108,19 +145,19 @@ public final class Edition {
    boolean saved=file(a).exists();
    LinearLayout box=new LinearLayout(a);box.setOrientation(1);int pad=dp(a,22);box.setPadding(pad,pad,pad,pad);
    ScrollView scroll=new ScrollView(a);scroll.addView(box);
@@ -276,7 +335,7 @@ index 37b036a..d46a484 100644
    box.setGravity(Gravity.CENTER_VERTICAL);box.setPadding(dp(a,28),dp(a,68),dp(a,28),dp(a,56));
    a.addContentView(scroll,new ViewGroup.LayoutParams(-1,-1));scroll.requestFocus();
    go.setOnClickListener(v->{
-@@ -129,7 +129,7 @@ public final class Edition {
+@@ -129,7 +166,7 @@ public final class Edition {
     if(!saved){
      String key=field.getText().toString().trim().toUpperCase(java.util.Locale.US);
      if(!key.matches("CLP-[A-F0-9]{40}")){field.setError("Check license");return;}
@@ -285,7 +344,7 @@ index 37b036a..d46a484 100644
      catch(Exception e){field.setError("Could not save");return;}
     }
     go.setText("Verifying…");request(a,"activate");
-@@ -159,7 +159,7 @@ public final class Edition {
+@@ -159,7 +196,7 @@ public final class Edition {
   static void updates(Activity a){
    long now=SystemClock.elapsedRealtime();if(lastCheck!=0&&now-lastCheck<21600000)return;lastCheck=now;
    queue.execute(()->{try{
@@ -294,7 +353,7 @@ index 37b036a..d46a484 100644
     if(r.getLong("code")<=a.getPackageManager().getPackageInfo(a.getPackageName(),0).getLongVersionCode())return;
     String url=r.getString("url"),hash=r.getString("sha256"),version=r.getString("version");
     if(!url.matches("https://github[.]com/Styliz3/ChessLens/releases/download/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+[.]apk")||!hash.matches("[a-f0-9]{64}"))return;
-@@ -178,7 +178,7 @@ public final class Edition {
+@@ -178,7 +215,7 @@ public final class Edition {
    LinearLayout actions=new LinearLayout(a);box.addView(actions);
    Button later=new Button(a);later.setText("Later");later.setAllCaps(false);later.setBackgroundColor(Color.TRANSPARENT);later.setTextColor(Color.WHITE);
    later.setOnClickListener(v->root.removeView(box));actions.addView(later,new LinearLayout.LayoutParams(0,-2,1));
@@ -377,7 +436,7 @@ index 0000000..f59d473
 +    }
 +}
 diff --git a/app/src/main/java/com/chesslens/MainActivity.kt b/app/src/main/java/com/chesslens/MainActivity.kt
-index 4dee79d..dca3c7b 100644
+index 4dee79d..8e61fca 100644
 --- a/app/src/main/java/com/chesslens/MainActivity.kt
 +++ b/app/src/main/java/com/chesslens/MainActivity.kt
 @@ -18,17 +18,31 @@ class MainActivity: Activity(){
@@ -469,13 +528,14 @@ index 4dee79d..dca3c7b 100644
     setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
      override fun onStartTrackingTouch(bar:SeekBar){}
      override fun onProgressChanged(bar:SeekBar,pos:Int,user:Boolean){title.text="$t · "+(low+pos*step)}
-@@ -64,45 +90,89 @@ class MainActivity: Activity(){
+@@ -64,45 +90,90 @@ class MainActivity: Activity(){
   }
   private fun save(change:(LensSettings)->LensSettings){jobs.launch{repo.update(change)}}
   override fun onCreate(state:Bundle?){
 -  super.onCreate(state);window.statusBarColor=Color.BLACK;window.navigationBarColor=Color.BLACK
 -  val root=ScrollView(this).apply{setBackgroundColor(0xff0a1018.toInt())}
-+  super.onCreate(state);StreamPrivacy.track(window);window.statusBarColor=Color.BLACK;window.navigationBarColor=Color.BLACK
++  super.onCreate(state);if(!Edition.trusted(this))return
++  StreamPrivacy.track(window);window.statusBarColor=Color.BLACK;window.navigationBarColor=Color.BLACK
 +  val root=ScrollView(this).apply{setBackgroundColor(0xff141416.toInt())}
    page=stack().apply{setPadding(dp(18),dp(32),dp(18),dp(48))}
 -  root.addView(page);setContentView(root)
@@ -585,7 +645,7 @@ index 4dee79d..dca3c7b 100644
     toggle("Motion",s.motion){v->getSharedPreferences("ui",0).edit().putBoolean("motion",v).apply();save{it.copy(motion=v)}}
     slider("Arrow opacity", (s.opacity*100).toInt().coerceIn(45,75),45,75,5){v->save{it.copy(opacity=v/100f)}}
     slider("Arrow width",s.thickness.toInt(),2,12,1){v->save{it.copy(thickness=v.toFloat())}}
-@@ -111,26 +181,45 @@ class MainActivity: Activity(){
+@@ -111,27 +182,46 @@ class MainActivity: Activity(){
     if(Edition.pro(this@MainActivity)){
      slider("Lens size",s.iconSize,28,64,2){v->save{it.copy(iconSize=v)}}
      for((name,id) in listOf("Choose background" to 7,"Choose icon" to 8))addView(button(name){startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),id)})
@@ -634,12 +694,14 @@ index 4dee79d..dca3c7b 100644
 -  note.text=if(running)SessionState.status.value.message else if(!Settings.canDrawOverlays(this))"Allow Lens to draw arrows over the board." else "Screen analysis runs on this phone."
 +  note.text=if(running)SessionState.status.value.message else if(!Settings.canDrawOverlays(this))"Allow Lens to draw arrows over the board." else if(SessionState.status.value.message.startsWith("Screen sharing ended"))SessionState.status.value.message else "Show all 64 squares. Lens finds your colour and draws a move when it’s your turn."
   }
+- override fun onResume(){super.onResume();refresh();Edition.resume(this)}
 + override fun onStart(){super.onStart();LiveSessions.foreground(true)}
 + override fun onStop(){LiveSessions.foreground(false);super.onStop()}
-  override fun onResume(){super.onResume();refresh();Edition.resume(this)}
++ override fun onResume(){super.onResume();if(isFinishing)return;refresh();Edition.resume(this)}
   private fun begin(){
    if(Edition.pro(this)&&!Edition.valid()){Edition.resume(this);return}
-@@ -146,7 +235,15 @@ class MainActivity: Activity(){
+   if(SessionState.status.value.running){stopService(Intent(this,ScreenCaptureService::class.java));start.postDelayed({refresh()},500);return}
+@@ -146,7 +236,15 @@ class MainActivity: Activity(){
    if(code==1){startForegroundService(Intent(this,ScreenCaptureService::class.java).putExtra("resultCode",result).putExtra("data",data));moveTaskToBack(true);return}
    val uri=data.data?:return
    if(code==4)jobs.launch(Dispatchers.IO){contentResolver.openOutputStream(uri)?.use{out->assets.open("ChessLens-source.zip").use{it.copyTo(out)}}}
@@ -1062,7 +1124,7 @@ index a5d2162..a96a773 100644
              }
          }
 diff --git a/app/src/main/java/com/chesslens/ScreenCaptureService.kt b/app/src/main/java/com/chesslens/ScreenCaptureService.kt
-index 8eff6c7..af74693 100644
+index 8eff6c7..ba4dc12 100644
 --- a/app/src/main/java/com/chesslens/ScreenCaptureService.kt
 +++ b/app/src/main/java/com/chesslens/ScreenCaptureService.kt
 @@ -369,13 +369,14 @@ class ScreenCaptureService : Service() {
@@ -1077,7 +1139,7 @@ index 8eff6c7..af74693 100644
      }
      override fun onBind(intent:Intent?) : IBinder?=null
      override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
-+        if(BuildConfig.IS_PRO && !Edition.valid()){stopSelf();return START_NOT_STICKY}
++        if(!Edition.publisher(this) || !Edition.engineAllowed()){stopSelf();return START_NOT_STICKY}
          Edition.capture(this)
          if(intent?.action=="STOP") { stopSelf();return START_NOT_STICKY }
          if(projection!=null)return START_NOT_STICKY
@@ -1176,7 +1238,16 @@ index 8eff6c7..af74693 100644
                          if(side==null) { status("Auto Night • waiting for a new board");delay(250);continue }
                          val accepted=withContext(Dispatchers.IO) { next.accept(result.board) }
                          if(!accepted || initToken!=generation || request!==queued || (waitingForMatch && replay?.clicked!=true))continue
-@@ -995,11 +1007,11 @@ class ScreenCaptureService : Service() {
+@@ -964,7 +976,7 @@ class ScreenCaptureService : Service() {
+                     pending=null;sent=SentMove(t.fen,move);recoveryStart=0L
+                     
+                     try {
+-                        fun active()=playId==id && token==generation && targetApp==target && !paused && !closed &&
++                        fun active()=Edition.valid() && playId==id && token==generation && targetApp==target && !paused && !closed &&
+                             !calibrating && !owner.menuOpen && !owner.modalOpen && !owner.occludes(region)
+                         val accepted=MoveAccess.live?.move(move,region,options.boardBlack,target,::active)==true
+                         if(!accepted && playId==id)stopAuto("Move interrupted")
+@@ -995,11 +1007,12 @@ class ScreenCaptureService : Service() {
                      searchJob=scope.launch {
                          try {
                              val level=MistakeLevel.read(this@ScreenCaptureService)
@@ -1186,11 +1257,12 @@ index 8eff6c7..af74693 100644
                                  scope.launch { if(searchToken==generation)status("Engine restarting") }
                              }
 -                            val answer=ClubReader.blend(position.fen,rawLines,level,if(opts.unlimited)2850 else opts.elo)
++                            if(!Edition.engineAllowed()){invalidateAnalysis();shutdown("Verify Pro to continue");return@launch}
 +                            val answer=if(!BuildConfig.IS_PRO)rawLines else ClubReader.blend(position.fen,rawLines,level,if(opts.unlimited)2850 else opts.elo)
                              if(searchToken==generation && !paused && !calibrating && !recovering) {
                                  if(targetApp!=null) {
                                      val seconds=if(waitSeconds<0)kotlin.random.Random.nextInt(2,7) else waitSeconds
-@@ -1021,7 +1033,7 @@ class ScreenCaptureService : Service() {
+@@ -1021,7 +1034,7 @@ class ScreenCaptureService : Service() {
                                  check(moves.isNotEmpty()) { "No legal hint returned" }
                                  hintReference=reference;hintMask=null
                                  owner.board.apply { candidates=moves;invalidate() }
@@ -1199,7 +1271,7 @@ index 8eff6c7..af74693 100644
                              }
                          } catch(e:CancellationException) { throw e }
                          catch(e:Exception) {
-@@ -1052,6 +1064,7 @@ class ScreenCaptureService : Service() {
+@@ -1052,6 +1065,7 @@ class ScreenCaptureService : Service() {
          if(metrics.widthPixels!=width || metrics.heightPixels!=height)requestResize() else overlay?.dock() }
      private fun shutdown(message:String) { if(!closed) { SessionState.status.value=LensStatus(message=message);stopSelf() } }
      override fun onDestroy() {
@@ -1207,6 +1279,13 @@ index 8eff6c7..af74693 100644
          MoveAccess.live?.stopPlay=null;targetApp=null;queued=null;playId++
          if(ocrJob!=null)Thread { readerResults.close() }.start()
          closed=true;scope.cancel();searchJob?.cancel();controller?.close()
+@@ -1061,4 +1075,4 @@ class ScreenCaptureService : Service() {
+         if(SessionState.status.value.running)SessionState.status.value=LensStatus(message="Stopped")
+         stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy()
+     }
+-}
+\ No newline at end of file
++}
 diff --git a/app/src/main/java/com/chesslens/SessionUi.kt b/app/src/main/java/com/chesslens/SessionUi.kt
 index 1baa275..b0afee5 100644
 --- a/app/src/main/java/com/chesslens/SessionUi.kt
@@ -1282,9 +1361,18 @@ index 3f7ff70..2f9b570 100644
          p[intPreferencesKey("accent")]=s.accent
          p[stringPreferencesKey("wallpaper")]=s.wallpaper
 diff --git a/app/src/main/java/com/chesslens/StockfishEngine.kt b/app/src/main/java/com/chesslens/StockfishEngine.kt
-index 866ccfe..9c3c1db 100644
+index 866ccfe..27231f1 100644
 --- a/app/src/main/java/com/chesslens/StockfishEngine.kt
 +++ b/app/src/main/java/com/chesslens/StockfishEngine.kt
+@@ -42,7 +42,7 @@ class StockfishEngine(path:String):Closeable {
+     }
+     private fun ready() { send("isready");until("readyok") }
+     private fun <T> transact(block:()->T):T=transaction.withLock {
+-        try { block() } catch(e:Exception) { close();throw EngineFailure(e) }
++        try { check(Edition.engineAllowed()) { "Verify Pro to continue" };block() } catch(e:Exception) { close();throw EngineFailure(e) }
+     }
+     private fun setPosition(base:String,moves:List<String>) {
+         send("position fen $base"+if(moves.isEmpty())"" else " moves "+moves.joinToString(" "))
 @@ -102,7 +102,7 @@ class StockfishEngine(path:String):Closeable {
              val ranked=group?.toSortedMap()?.values?.distinctBy { it.move }?.take(s.candidates) ?: emptyList()
              Pulse.remember(position.fen,ranked)
