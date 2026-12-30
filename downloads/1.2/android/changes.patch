@@ -1,12 +1,12 @@
 diff --git a/README.md b/README.md
-index 198903e..890a3b4 100644
+index 198903e..ade753d 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,31 +1,10 @@
 -# ChessLens 1.2.1
 +# ChessLens 1.2 for Android
-+Free has one local Stockfish suggestion and no activation or Accessibility service.
-+Pro requires online verification. It adds multiple candidates, human-style choices, customisation and bot controls.
++Free includes Fast, Thinking and Human presets, exact mistake percentages, depth, time, Elo, evaluation and up to three suggestions. No activation or Accessibility service.
++Pro requires online verification. It adds deeper visual customisation and bot controls.
 +These ARM64 builds have separate package names and can coexist with older versions.
 +Analysis runs locally. The active session counter sends one random process ID while the app or overlay is active. It requires the presence worker.
 +Use only for permitted practice. Includes GPLv3 sources and notices.
@@ -43,10 +43,10 @@ index 198903e..890a3b4 100644
 -Start screen sharing and open the supported Neo/Green board. A lightweight color/grid detector locates the 8×8 rectangle automatically, checks grid edges each frame and searches again after movement, resizing or loss. Stale arrows are cleared. Detection rejects ambiguous multiple boards. Manual selection remains under Board setup; Find board automatically re-enables tracking. Recognition confidence and legal-position checks are unchanged. Unknown mid-game metadata still requires confirmation. No emulator or phone verification was performed.
 +Turn on Streamer mode before recording. It applies Android secure-window protection to ChessLens surfaces. Other recorders may interrupt projection or blank a region. The system notification and permission prompts belong to Android and remain visible.
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index 2d1d148..0a2ef46 100644
+index 2d1d148..042e31b 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
-@@ -2,11 +2,26 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id(
+@@ -2,11 +2,27 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id(
  android {
      namespace = "com.chesslens"
      compileSdk = 35
@@ -62,6 +62,7 @@ index 2d1d148..0a2ef46 100644
 +        create("free") {
 +            dimension="edition"
 +            applicationId="com.chesslens.v12.free"
++            versionCode=121
 +            manifestPlaceholders["appLabel"]="ChessLens Free"
 +            buildConfigField("boolean","IS_PRO","false")
 +        }
@@ -172,6 +173,31 @@ index feab127..32708ae 100644
          return when {
              w.count{it>=5}*3>=w.size*2 && d.count{it<=2}*3>=d.size*2 -> mappedBlack
              d.count{it>=5}*3>=d.size*2 && w.count{it<=2}*3>=w.size*2 -> !mappedBlack
+diff --git a/app/src/main/java/com/chesslens/ClubReader.kt b/app/src/main/java/com/chesslens/ClubReader.kt
+index 1ce4a0b..14a98da 100644
+--- a/app/src/main/java/com/chesslens/ClubReader.kt
++++ b/app/src/main/java/com/chesslens/ClubReader.kt
+@@ -119,7 +119,7 @@ object ClubReader {
+   }
+   return pick
+  }
+- fun blend(fen:String,answer:EngineAnalysis,level:Int,elo:Int):EngineAnalysis{
++ fun blend(fen:String,answer:EngineAnalysis,level:Int,elo:Int,percent:Int?=null):EngineAnalysis{
+   val rows=answer.candidates
+   val top=rows.firstOrNull() ?: return answer
+   if(rows.size<2 || top.mate!=null)return EngineAnalysis(rows,top)
+@@ -127,9 +127,9 @@ object ClubReader {
+    val pick=gambit(fen,rows)
+    return EngineAnalysis(listOf(pick)+rows.filter{it.move!=pick.move},pick)
+   }
+-  val mode=level.coerceIn(0,4)
++  val mode=if(percent==null)level.coerceIn(0,4) else when(percent){0->0;in 1..10->1;in 11..20->2;in 21..35->3;else->4}
+   val cap=listOf(0,60,100,130,150)[mode]
+-  val rate=listOf(0,10,20,35,50)[mode]
++  val rate=percent?.coerceIn(0,100)?:listOf(0,10,20,35,50)[mode]
+   val choices=rows.drop(1).filter{it.mate==null && it.cp!=null && top.cp!=null && top.cp-it.cp in 15..cap}
+   if(choices.isEmpty() || kotlin.random.Random.nextInt(100)>=rate)return EngineAnalysis(rows,top)
+   val order=rank(fen,choices.map{it.move}.toSet(),3,elo).candidates
 diff --git a/app/src/main/java/com/chesslens/ConfigFiles.kt b/app/src/main/java/com/chesslens/ConfigFiles.kt
 index 16abbab..b2f4b70 100644
 --- a/app/src/main/java/com/chesslens/ConfigFiles.kt
@@ -362,6 +388,99 @@ index 37b036a..82a9997 100644
    get.setOnClickListener(v->{root.removeView(box);download(a,url,hash);});actions.addView(get,new LinearLayout.LayoutParams(0,-2,1.4f));
    FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
    lp.setMargins(pad,pad,pad,dp(a,44));root.addView(box,lp);
+diff --git a/app/src/main/java/com/chesslens/FreeEngineControls.kt b/app/src/main/java/com/chesslens/FreeEngineControls.kt
+new file mode 100644
+index 0000000..fd834e5
+--- /dev/null
++++ b/app/src/main/java/com/chesslens/FreeEngineControls.kt
+@@ -0,0 +1,87 @@
++package com.chesslens
++
++import android.content.Context
++import android.content.res.ColorStateList
++import android.graphics.Color
++import android.graphics.Typeface
++import android.graphics.drawable.GradientDrawable
++import android.widget.*
++
++/** One saved engine configuration for the home screen and the overlay. */
++class FreeEngineControls(ctx: Context, private val save: ((LensSettings)->LensSettings)->Unit) : LinearLayout(ctx) {
++    private val refresh = mutableListOf<(LensSettings)->Unit>()
++    private var updating = false
++    private fun dp(v:Int) = (v*resources.displayMetrics.density+0.5f).toInt()
++    private val accent = 0xffefbb70.toInt()
++    private fun caption(t:String) = TextView(context).apply {
++        text=t; textSize=14f; setTextColor(0xffdfdfe3.toInt()); setPadding(0,dp(8),0,dp(3))
++    }
++    fun display(s:LensSettings) {
++        updating=true
++        try { refresh.forEach { it(s) } } finally { updating=false }
++    }
++    private fun slider(name:String,low:Int,high:Int,step:Int,suffix:String,get:(LensSettings)->Int,change:(LensSettings,Int)->LensSettings) {
++        val title=caption(name)
++        addView(title)
++        val bar=SeekBar(context).apply {
++            max=(high-low)/step; minimumHeight=dp(42); contentDescription=name
++            progressTintList=ColorStateList.valueOf(accent); thumbTintList=progressTintList
++        }
++        fun label(v:Int){title.text="$name  ·  $v$suffix"}
++        bar.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
++            override fun onStartTrackingTouch(b:SeekBar){}
++            override fun onStopTrackingTouch(b:SeekBar){val v=low+b.progress*step; save { change(it,v) }}
++            override fun onProgressChanged(b:SeekBar,p:Int,user:Boolean){
++                label(low+p*step)
++                if(user && !b.isPressed && !updating)save { change(it,low+p*step) }
++            }
++        })
++        addView(bar,LayoutParams(-1,-2))
++        refresh.add { s-> if(!bar.isPressed){val v=get(s).coerceIn(low,high);bar.progress=(v-low)/step;label(v)} }
++    }
++    private fun toggle(name:String,get:(LensSettings)->Boolean,change:(LensSettings,Boolean)->LensSettings){
++        val b=CheckBox(context).apply {
++            text=name;setTextColor(Color.WHITE);textSize=14f;minHeight=dp(44);buttonTintList=ColorStateList.valueOf(accent)
++            setOnCheckedChangeListener{_,on->if(!updating)save { change(it,on) }}
++        }
++        addView(b,LayoutParams(-1,-2));refresh.add { b.isChecked=get(it) }
++    }
++    init {
++        orientation=VERTICAL
++        val row=LinearLayout(context)
++        val note=caption("")
++        val presets=listOf("Fast" to LensSettings(depth=10,time=200,unlimited=true),
++            "Thinking" to LensSettings(depth=20,time=1800,unlimited=true),
++            "Human" to LensSettings(depth=14,time=600,elo=1700,unlimited=false,mistakeRate=20))
++        fun same(s:LensSettings,p:LensSettings)=s.depth==p.depth&&s.time==p.time&&s.mistakeRate==p.mistakeRate&&s.unlimited==p.unlimited&&(s.unlimited||s.elo==p.elo)&&!s.gambitPractice
++        presets.forEach { (name,p)->
++            val b=Button(context).apply {
++                text=name;isAllCaps=false;textSize=13f;minimumWidth=0;minWidth=0;minHeight=dp(44)
++                setPadding(0,0,0,0);typeface=Typeface.DEFAULT_BOLD
++                setOnClickListener{save { it.copy(depth=p.depth,time=p.time,unlimited=p.unlimited,
++                    elo=if(p.unlimited)it.elo else p.elo,mistakeRate=p.mistakeRate,gambitPractice=false) }}
++            }
++            row.addView(b,LayoutParams(0,-2,1f).apply{marginEnd=dp(3)})
++            refresh.add { s->
++                val active=same(s,p)
++                b.isSelected=active;b.setTextColor(if(active)0xff271d0d.toInt() else Color.WHITE)
++                b.background=GradientDrawable().apply{setColor(if(active)accent else 0xff36363b.toInt());cornerRadius=dp(10).toFloat()}
++            }
++        }
++        addView(row,LayoutParams(-1,-2));addView(note)
++        refresh.add { s->note.text=(presets.firstOrNull{same(s,it.second)}?.first?:"Custom")+"  ·  Depth "+s.depth+"  ·  "+s.time+" ms" }
++        slider("Mistakes",0,100,1,"%",{it.mistakeRate}){s,v->s.copy(mistakeRate=v,gambitPractice=false)}
++        addView(caption("Chance of a weaker move when a suitable alternative exists.").apply{textSize=12f})
++        slider("Depth",1,20,1,"",{it.depth}){s,v->s.copy(depth=v)}
++        slider("Thinking time",100,2000,100," ms",{it.time}){s,v->s.copy(time=v)}
++        toggle("Full strength",{it.unlimited}){s,v->s.copy(unlimited=v)}
++        slider("Strength",1350,2850,50," Elo",{it.elo}){s,v->s.copy(elo=v,unlimited=false)}
++        slider("Suggestions",1,3,1,"",{it.candidates}){s,v->s.copy(candidates=v)}
++        toggle("Gambit mode · pauses mistakes",{it.gambitPractice}){s,v->s.copy(gambitPractice=v)}
++        toggle("Show evaluation",{it.evaluation}){s,v->s.copy(evaluation=v)}
++        addView(Button(context).apply {
++            text="Reset engine settings";isAllCaps=false;textSize=14f
++            setOnClickListener { save { it.copy(depth=13,time=300,unlimited=false,elo=2400,candidates=1,mistakeRate=0,gambitPractice=false,evaluation=false) } }
++        },LayoutParams(-1,-2))
++    }
++}
 diff --git a/app/src/main/java/com/chesslens/LiveSessions.kt b/app/src/main/java/com/chesslens/LiveSessions.kt
 new file mode 100644
 index 0000000..f59d473
@@ -436,14 +555,15 @@ index 0000000..f59d473
 +    }
 +}
 diff --git a/app/src/main/java/com/chesslens/MainActivity.kt b/app/src/main/java/com/chesslens/MainActivity.kt
-index 4dee79d..8e61fca 100644
+index 4dee79d..fc46df5 100644
 --- a/app/src/main/java/com/chesslens/MainActivity.kt
 +++ b/app/src/main/java/com/chesslens/MainActivity.kt
-@@ -18,17 +18,31 @@ class MainActivity: Activity(){
+@@ -18,17 +18,32 @@ class MainActivity: Activity(){
   private lateinit var page:LinearLayout
   private lateinit var start:Button
   private lateinit var note:TextView
 + private var live:TextView?=null
++ private var engineControls:FreeEngineControls?=null
   private fun dp(i:Int)=(i*resources.displayMetrics.density).toInt()
 - private val palette=listOf("Lagoon" to 0xff66e6ca.toInt(),"Iris" to 0xffbea4ff.toInt(),"Ember" to 0xffffab7b.toInt(),"Glacier" to 0xff85cbff.toInt())
 - private val themePrefs by lazy { getSharedPreferences("palette",0) }
@@ -480,7 +600,7 @@ index 4dee79d..8e61fca 100644
   private fun label(t:String,size:Float=15f,heavy:Boolean=false)=TextView(this).apply{
    text=t;textSize=size;setTextColor(if(heavy)Color.WHITE else 0xffb6b6bf.toInt())
    if(heavy)typeface=Typeface.create("sans-serif-medium",Typeface.BOLD)
-@@ -37,24 +51,36 @@ class MainActivity: Activity(){
+@@ -37,24 +52,36 @@ class MainActivity: Activity(){
   private fun stack()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
   private fun add(view:View){page.addView(view,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})}
   private fun button(t:String,primary:Boolean=false,click:()->Unit)=Button(this).apply{
@@ -528,7 +648,7 @@ index 4dee79d..8e61fca 100644
     setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
      override fun onStartTrackingTouch(bar:SeekBar){}
      override fun onProgressChanged(bar:SeekBar,pos:Int,user:Boolean){title.text="$t · "+(low+pos*step)}
-@@ -64,45 +90,90 @@ class MainActivity: Activity(){
+@@ -64,45 +91,101 @@ class MainActivity: Activity(){
   }
   private fun save(change:(LensSettings)->LensSettings){jobs.launch{repo.update(change)}}
   override fun onCreate(state:Bundle?){
@@ -539,8 +659,12 @@ index 4dee79d..8e61fca 100644
 +  val root=ScrollView(this).apply{setBackgroundColor(0xff141416.toInt())}
    page=stack().apply{setPadding(dp(18),dp(32),dp(18),dp(48))}
 -  root.addView(page);setContentView(root)
+-  jobs.launch{repo.migrate();render(repo.flow.first())}
 +  screen=root;root.addView(page);setContentView(root)
-   jobs.launch{repo.migrate();render(repo.flow.first())}
++  jobs.launch{
++   repo.migrate();render(repo.flow.first())
++   if(!BuildConfig.IS_PRO)repo.flow.collect { next->engineControls?.display(next) }
++  }
 +  jobs.launch{LiveSessions.caption.collect { live?.text=it }}
   }
   private fun render(s:LensSettings){
@@ -578,15 +702,23 @@ index 4dee79d..8e61fca 100644
    })
 -  note=label("");add(note)
 +  add(View(this).apply{minimumHeight=dp(1);setBackgroundColor(0xff323236.toInt())})
-+  add(label(if(BuildConfig.IS_PRO)"Practice session" else "Best move",23f,true).apply{letterSpacing=-.025f;setPadding(dp(4),dp(12),0,0)})
++  add(label(if(BuildConfig.IS_PRO)"Practice session" else "Board analysis",23f,true).apply{letterSpacing=-.025f;setPadding(dp(4),dp(12),0,0)})
 +  note=label("",15f).apply{setPadding(dp(4),0,dp(4),dp(8))};add(note)
    start=button("Start session",true){begin()};add(start);refresh()
+-  group("Analysis"){
 +  add(stack().apply{
 +   background=bg(0xff212124.toInt());setPadding(dp(16),dp(4),dp(16),dp(10))
 +   toggle("Streamer mode",StreamPrivacy.enabled(this@MainActivity)){on->StreamPrivacy.set(this@MainActivity,on)}
 +   addView(label("Show hints only on this device. Some recorders may blank the board or stop tracking.",13f))
 +  })
-   group("Analysis"){
++  if(!BuildConfig.IS_PRO)group("Engine settings"){
++   val engine=FreeEngineControls(this@MainActivity){action->save(action)}
++   engineControls=engine
++   engine.display(s)
++   addView(engine,LinearLayout.LayoutParams(-1,-2))
++  }
++  group(if(BuildConfig.IS_PRO)"Analysis" else "Board orientation"){
++   if(BuildConfig.IS_PRO){
     toggle("Full strength",s.unlimited){v->save{it.copy(unlimited=v)}}
     slider("Strength",s.elo,1350,2850,50){v->save{it.copy(elo=v,unlimited=false)}}
 -   slider("Depth",s.depth,1,20,1){v->save{it.copy(depth=v)}}
@@ -596,15 +728,16 @@ index 4dee79d..8e61fca 100644
 +   if(BuildConfig.IS_PRO)slider("Time in ms",s.time,100,2000,100){v->save{it.copy(time=v)}}
 +   if(BuildConfig.IS_PRO)slider("Suggestions",s.candidates,1,3,1){v->save{it.copy(candidates=v)}}
     toggle("Evaluation",s.evaluation){v->save{it.copy(evaluation=v)}}
++   }
 +   toggle("Detect my colour",s.autoSide){v->save{it.copy(autoSide=v)};getChildAt(childCount-1)?.visibility=if(v)View.GONE else View.VISIBLE}
     toggle("Black at bottom",s.boardBlack){v->save{it.copy(black=v,boardBlack=v)}}
 +   getChildAt(childCount-1).visibility=if(s.autoSide)View.GONE else View.VISIBLE
-+  }
+   }
+-  group("Appearance"){
 +  if(BuildConfig.IS_PRO)group("Playing style"){
 +   addView(MistakeLevel(this@MainActivity) {})
 +   addView(label("Control how often the engine picks a weaker alternative.",13f))
-   }
--  group("Appearance"){
++  }
 +  group("Arrows and appearance"){
 +   run {
 +   val row=LinearLayout(this@MainActivity)
@@ -645,7 +778,7 @@ index 4dee79d..8e61fca 100644
     toggle("Motion",s.motion){v->getSharedPreferences("ui",0).edit().putBoolean("motion",v).apply();save{it.copy(motion=v)}}
     slider("Arrow opacity", (s.opacity*100).toInt().coerceIn(45,75),45,75,5){v->save{it.copy(opacity=v/100f)}}
     slider("Arrow width",s.thickness.toInt(),2,12,1){v->save{it.copy(thickness=v.toFloat())}}
-@@ -111,27 +182,46 @@ class MainActivity: Activity(){
+@@ -111,27 +194,46 @@ class MainActivity: Activity(){
     if(Edition.pro(this@MainActivity)){
      slider("Lens size",s.iconSize,28,64,2){v->save{it.copy(iconSize=v)}}
      for((name,id) in listOf("Choose background" to 7,"Choose icon" to 8))addView(button(name){startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),id)})
@@ -701,7 +834,7 @@ index 4dee79d..8e61fca 100644
   private fun begin(){
    if(Edition.pro(this)&&!Edition.valid()){Edition.resume(this);return}
    if(SessionState.status.value.running){stopService(Intent(this,ScreenCaptureService::class.java));start.postDelayed({refresh()},500);return}
-@@ -146,7 +236,15 @@ class MainActivity: Activity(){
+@@ -146,7 +248,15 @@ class MainActivity: Activity(){
    if(code==1){startForegroundService(Intent(this,ScreenCaptureService::class.java).putExtra("resultCode",result).putExtra("data",data));moveTaskToBack(true);return}
    val uri=data.data?:return
    if(code==4)jobs.launch(Dispatchers.IO){contentResolver.openOutputStream(uri)?.use{out->assets.open("ChessLens-source.zip").use{it.copyTo(out)}}}
@@ -719,7 +852,7 @@ index 4dee79d..8e61fca 100644
   override fun onDestroy(){jobs.cancel();super.onDestroy()}
  }
 diff --git a/app/src/main/java/com/chesslens/OverlayService.kt b/app/src/main/java/com/chesslens/OverlayService.kt
-index 4029b33..b97dd08 100644
+index 4029b33..2d49fb0 100644
 --- a/app/src/main/java/com/chesslens/OverlayService.kt
 +++ b/app/src/main/java/com/chesslens/OverlayService.kt
 @@ -58,41 +58,32 @@ class ChessOverlayView(context: Context) : View(context) {
@@ -873,7 +1006,18 @@ index 4029b33..b97dd08 100644
          accent=s.accent
          menuIcon.motion=s.motion
          if(frames!=null)menuIcon.frames=frames
-@@ -368,6 +367,7 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -349,7 +348,9 @@ class FloatingControlView(context:Context):LinearLayout(context) {
+     }
+ }
+ /** Window owner; lifetime is bound to ScreenCaptureService. */
+-class OverlayService(private val context: Context, private val command: (String)->Unit) {
++class OverlayService(private val context: Context, private val command: (String)->Unit,
++                     private val changeEngine: ((LensSettings)->LensSettings)->Unit) {
++    private var engineControls:FreeEngineControls?=null
+     private val wm=context.getSystemService(WindowManager::class.java)
+     val board=ChessOverlayView(context)
+     val controls=FloatingControlView(context)
+@@ -368,6 +369,7 @@ class OverlayService(private val context: Context, private val command: (String)
      private var updatingSettings=false
      private var currentSettings=LensSettings()
      private lateinit var outlineControl:Button
@@ -881,7 +1025,7 @@ index 4029b33..b97dd08 100644
      private lateinit var opacityControl:Button
      private var draggingControl=false
      private val restoreControls=Runnable { controls.alpha=1f }
-@@ -378,7 +378,7 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -378,7 +380,7 @@ class OverlayService(private val context: Context, private val command: (String)
      val menuOpen get()=controls.scroll.visibility==View.VISIBLE
      fun playState(enabled:Boolean,waiting:Boolean=false,night:Boolean=false) {
          board.cleanCapture=enabled;board.invalidate()
@@ -890,7 +1034,7 @@ index 4029b33..b97dd08 100644
          controls.mode=if(!enabled)"" else if(night)"Night" else "Auto"
          controls.keepScreenOn=enabled
          if(!enabled)controls.bubble.overlay.clear()
-@@ -393,17 +393,20 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -393,17 +395,20 @@ class OverlayService(private val context: Context, private val command: (String)
      private val boardParams=params(-1,-1,baseFlags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE).apply { alpha=.65f }
      private val controlsParams=params(-2,-2,baseFlags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()).apply { x=12; y=65 }
      init {
@@ -915,7 +1059,7 @@ index 4029b33..b97dd08 100644
          }
          val setup=controls.button("Board") {
              collapse();choose("Board setup",listOf("Select board manually","Confirm turn & position","Find board automatically","Saved themes & manual setup")) {
-@@ -429,7 +432,7 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -429,11 +434,16 @@ class OverlayService(private val context: Context, private val command: (String)
              } else controls.scroll.scrollTo(0,0)
          }
          controls.row(nextControl,setup,settingsButton)
@@ -924,7 +1068,17 @@ index 4029b33..b97dd08 100644
          advanced.addView(playerControl,LinearLayout.LayoutParams(-1,-2))
          advanced.addView(controls.club)
          controls.club.setOnCheckedChangeListener { _,checked->if(!updatingSettings)command("club:$checked") }
-@@ -449,6 +452,7 @@ class OverlayService(private val context: Context, private val command: (String)
+-        advanced.addView(controls.eloLabel);advanced.addView(controls.eloSlider);advanced.addView(controls.unlimited)
++        if(BuildConfig.IS_PRO){advanced.addView(controls.eloLabel);advanced.addView(controls.eloSlider);advanced.addView(controls.unlimited)}
++        else {
++            val engine=FreeEngineControls(context,changeEngine)
++            engineControls=engine;engine.display(currentSettings)
++            advanced.addView(engine,LinearLayout.LayoutParams(-1,-2))
++        }
+         fun extra(label:String,action:()->Unit):Button {
+             val button=controls.button(label,action=action)
+             advanced.addView(button,LinearLayout.LayoutParams(-1,-2).apply { topMargin=(8*context.resources.displayMetrics.density).toInt() })
+@@ -449,6 +459,7 @@ class OverlayService(private val context: Context, private val command: (String)
          controls.unlimited.setOnCheckedChangeListener { _,checked->if(!updatingSettings)command("unlimited:$checked") }
          outlineControl=extra("Show board outline") { command("outline") }
          opacityControl=extra("Hint opacity · 40%") { command("opacity") }
@@ -932,7 +1086,16 @@ index 4029b33..b97dd08 100644
          controls.panel.addView(advanced)
          controls.bubble.setOnClickListener {
              restoreControlAlpha()
-@@ -574,8 +578,9 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -544,7 +555,7 @@ class OverlayService(private val context: Context, private val command: (String)
+         controls.post { dock();controls.requestFrame() }
+     }
+     fun settings(s:LensSettings) {
+-        updatingSettings=true;currentSettings=s
++        updatingSettings=true;currentSettings=s;engineControls?.display(s)
+         controls.theme(s)
+         if(wallpaper!=s.wallpaper){
+             wallpaper=s.wallpaper
+@@ -574,8 +585,9 @@ class OverlayService(private val context: Context, private val command: (String)
          controls.unlimited.text=if(s.club)"Unlimited outside Club" else "Unlimited strength"
          controls.unlimited.isEnabled=s.engineVersion>=11
          controls.unlimited.isChecked=s.unlimited
@@ -943,7 +1106,7 @@ index 4029b33..b97dd08 100644
          opacityControl.text="Hint opacity · ${(s.opacity*100).toInt()}%"
          updatingSettings=false
      }
-@@ -586,13 +591,13 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -586,13 +598,13 @@ class OverlayService(private val context: Context, private val command: (String)
      fun choose(title:String,items:List<String>,selected:(Int)->Unit) {
          collapse();dialog?.dismiss()
          val d=AlertDialog.Builder(context).setTitle(title).setItems(items.toTypedArray()) { _,i->selected(i) }.setNegativeButton("Cancel",null).create()
@@ -959,7 +1122,7 @@ index 4029b33..b97dd08 100644
          d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
              try { submit(edit.text.toString().trim());d.dismiss() }
              catch(e:IllegalArgumentException) { edit.error=e.message ?: "Check the position" }
-@@ -642,7 +647,7 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -642,7 +654,7 @@ class OverlayService(private val context: Context, private val command: (String)
              addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
              setGravity(if((board.board?.centerY()?:0f)>context.resources.displayMetrics.heightPixels/2)Gravity.TOP else Gravity.BOTTOM)
          }
@@ -968,7 +1131,7 @@ index 4029b33..b97dd08 100644
      }
      private fun detailedPosition(pieces:CharArray,blackBottom:Boolean,onCancel:()->Unit,submit:(String)->Unit) {
          collapse();dialog?.dismiss()
-@@ -671,7 +676,7 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -671,7 +683,7 @@ class OverlayService(private val context: Context, private val command: (String)
          val d=AlertDialog.Builder(context).setTitle("Whose turn is it?").setView(scroll).setPositiveButton("Use this position",null).setNegativeButton("Cancel",null).create()
          var confirmed=false
          d.setOnDismissListener { if(!confirmed)onCancel() }
@@ -977,7 +1140,7 @@ index 4029b33..b97dd08 100644
          d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
              try {
                  require(turns.checkedRadioButtonId!=-1) { "Select White or Black to move" }
-@@ -697,7 +702,7 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -697,7 +709,7 @@ class OverlayService(private val context: Context, private val command: (String)
          }
          val scroll=ScrollView(context).apply { addView(body) }
          val d=AlertDialog.Builder(context).setTitle("Teach this piece theme once").setView(scroll).setPositiveButton("Save samples",null).setNeutralButton("All at start",null).setNegativeButton("Cancel",null).create()
@@ -986,7 +1149,7 @@ index 4029b33..b97dd08 100644
          fun save(samples:Map<Int,Char>?) {
              d.setCancelable(false)
              listOf(-1,-2,-3).forEach { d.getButton(it).isEnabled=false }
-@@ -790,7 +795,7 @@ class OverlayService(private val context: Context, private val command: (String)
+@@ -790,7 +802,7 @@ class OverlayService(private val context: Context, private val command: (String)
                  }
              }
              calibration=v
@@ -1124,7 +1287,7 @@ index a5d2162..a96a773 100644
              }
          }
 diff --git a/app/src/main/java/com/chesslens/ScreenCaptureService.kt b/app/src/main/java/com/chesslens/ScreenCaptureService.kt
-index 8eff6c7..ba4dc12 100644
+index 8eff6c7..82ea017 100644
 --- a/app/src/main/java/com/chesslens/ScreenCaptureService.kt
 +++ b/app/src/main/java/com/chesslens/ScreenCaptureService.kt
 @@ -369,13 +369,14 @@ class ScreenCaptureService : Service() {
@@ -1143,10 +1306,12 @@ index 8eff6c7..ba4dc12 100644
          Edition.capture(this)
          if(intent?.action=="STOP") { stopSelf();return START_NOT_STICKY }
          if(projection!=null)return START_NOT_STICKY
-@@ -397,6 +398,7 @@ class ScreenCaptureService : Service() {
+@@ -396,7 +397,8 @@ class ScreenCaptureService : Service() {
+             projection!!.registerCallback(callback,Handler(mainLooper))
              reader=ImageReader.newInstance(width,height,PixelFormat.RGBA_8888,3)
              display=projection!!.createVirtualDisplay("ChessLens",width,height,metrics.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader!!.surface,null,null)
-             overlay=OverlayService(this,::command)
+-            overlay=OverlayService(this,::command)
++            overlay=OverlayService(this,::command,::updateSettings)
 +            LiveSessions.capture(true)
              controller=AnalysisController(enginePath)
              status("Loading saved theme")
@@ -1247,31 +1412,34 @@ index 8eff6c7..ba4dc12 100644
                              !calibrating && !owner.menuOpen && !owner.modalOpen && !owner.occludes(region)
                          val accepted=MoveAccess.live?.move(move,region,options.boardBlack,target,::active)==true
                          if(!accepted && playId==id)stopAuto("Move interrupted")
-@@ -995,11 +1007,12 @@ class ScreenCaptureService : Service() {
+@@ -994,12 +1006,14 @@ class ScreenCaptureService : Service() {
+                     analysisStatus="Analyzing";status(analysisStatus,result.confidence)
                      searchJob=scope.launch {
                          try {
-                             val level=MistakeLevel.read(this@ScreenCaptureService)
+-                            val level=MistakeLevel.read(this@ScreenCaptureService)
 -                            val search=opts.copy(candidates=3,engineVersion=19)
-+                            val search=opts.copy(candidates=if(BuildConfig.IS_PRO)3 else 1,engineVersion=19)
++                            val level=if(BuildConfig.IS_PRO)MistakeLevel.read(this@ScreenCaptureService) else if(opts.gambitPractice)10 else 0
++                            val search=opts.copy(candidates=if(BuildConfig.IS_PRO || level==10 || opts.mistakeRate>0)3 else opts.candidates,engineVersion=19)
                              val rawLines=controller!!.analyze(position,search,legal) {
                                  scope.launch { if(searchToken==generation)status("Engine restarting") }
                              }
 -                            val answer=ClubReader.blend(position.fen,rawLines,level,if(opts.unlimited)2850 else opts.elo)
 +                            if(!Edition.engineAllowed()){invalidateAnalysis();shutdown("Verify Pro to continue");return@launch}
-+                            val answer=if(!BuildConfig.IS_PRO)rawLines else ClubReader.blend(position.fen,rawLines,level,if(opts.unlimited)2850 else opts.elo)
++                            val answer=ClubReader.blend(position.fen,rawLines,level,if(opts.unlimited)2850 else opts.elo,
++                                if(BuildConfig.IS_PRO)null else opts.mistakeRate)
                              if(searchToken==generation && !paused && !calibrating && !recovering) {
                                  if(targetApp!=null) {
                                      val seconds=if(waitSeconds<0)kotlin.random.Random.nextInt(2,7) else waitSeconds
-@@ -1021,7 +1034,7 @@ class ScreenCaptureService : Service() {
+@@ -1021,7 +1035,7 @@ class ScreenCaptureService : Service() {
                                  check(moves.isNotEmpty()) { "No legal hint returned" }
                                  hintReference=reference;hintMask=null
                                  owner.board.apply { candidates=moves;invalidate() }
 -                                analysisStatus="ChessLens Human 1.0";status(analysisStatus,result.confidence)
-+                                analysisStatus=if(BuildConfig.IS_PRO)"ChessLens Pro" else "Best move · ${moves.first().move}";status(analysisStatus,result.confidence)
++                                analysisStatus=if(BuildConfig.IS_PRO)"ChessLens Pro" else "Suggestion · ${moves.first().move}";status(analysisStatus,result.confidence)
                              }
                          } catch(e:CancellationException) { throw e }
                          catch(e:Exception) {
-@@ -1052,6 +1065,7 @@ class ScreenCaptureService : Service() {
+@@ -1052,6 +1066,7 @@ class ScreenCaptureService : Service() {
          if(metrics.widthPixels!=width || metrics.heightPixels!=height)requestResize() else overlay?.dock() }
      private fun shutdown(message:String) { if(!closed) { SessionState.status.value=LensStatus(message=message);stopSelf() } }
      override fun onDestroy() {
@@ -1279,7 +1447,7 @@ index 8eff6c7..ba4dc12 100644
          MoveAccess.live?.stopPlay=null;targetApp=null;queued=null;playId++
          if(ocrJob!=null)Thread { readerResults.close() }.start()
          closed=true;scope.cancel();searchJob?.cancel();controller?.close()
-@@ -1061,4 +1075,4 @@ class ScreenCaptureService : Service() {
+@@ -1061,4 +1076,4 @@ class ScreenCaptureService : Service() {
          if(SessionState.status.value.running)SessionState.status.value=LensStatus(message="Stopped")
          stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy()
      }
@@ -1300,10 +1468,10 @@ index 1baa275..b0afee5 100644
      !running -> "Session stopped"
      message.startsWith("Close Lens") -> "Move ready"
 diff --git a/app/src/main/java/com/chesslens/SettingsRepository.kt b/app/src/main/java/com/chesslens/SettingsRepository.kt
-index 3f7ff70..2f9b570 100644
+index 3f7ff70..568f60b 100644
 --- a/app/src/main/java/com/chesslens/SettingsRepository.kt
 +++ b/app/src/main/java/com/chesslens/SettingsRepository.kt
-@@ -7,20 +7,22 @@ import kotlinx.coroutines.flow.*
+@@ -7,20 +7,24 @@ import kotlinx.coroutines.flow.*
  
  private val Context.settingsStore by preferencesDataStore("settings")
  data class LensSettings(val black:Boolean=false,val elo:Int=2400,val frequency:Int=100,
@@ -1317,21 +1485,23 @@ index 3f7ff70..2f9b570 100644
 +    val accent:Int=0xffefbb70.toInt(),val wallpaper:String="",val mascot:String="",
      val motion:Boolean=true,val iconSize:Int=38,val varied:Boolean=true,val club:Boolean=true,
 -    val adaptive:Boolean=true,val style:ClubStyle=ClubStyle.BALANCED)
-+    val adaptive:Boolean=true,val style:ClubStyle=ClubStyle.BALANCED,val autoSide:Boolean=true,val font:String="",val dim:Int=64,val ring:Boolean=true)
++    val adaptive:Boolean=true,val style:ClubStyle=ClubStyle.BALANCED,val autoSide:Boolean=true,val font:String="",val dim:Int=64,val ring:Boolean=true,val mistakeRate:Int=0,val gambitPractice:Boolean=false)
  class SettingsRepository(private val context:Context) {
      private fun read(p:Preferences):LensSettings {
          val legacy=p[intPreferencesKey("strength")] ?: 70
          val black=p[booleanPreferencesKey("black")] ?: false
 -        return LensSettings(black=black,
 -            accent=p[intPreferencesKey("accent")] ?: 0xff91e3cc.toInt(),
-+        val user=LensSettings(black=black,autoSide=p[booleanPreferencesKey("autoSide")] ?: true,
++        val user=LensSettings(black=black,
++            mistakeRate=(p[intPreferencesKey("mistakeRate")]?:0).coerceIn(0,100),
++            gambitPractice=p[booleanPreferencesKey("gambitPractice")]?:false,autoSide=p[booleanPreferencesKey("autoSide")] ?: true,
 +            font=p[stringPreferencesKey("font")].orEmpty(),dim=(p[intPreferencesKey("dim")] ?: 64).coerceIn(30,90),
 +            ring=p[booleanPreferencesKey("ring")] ?: true,
 +            accent=p[intPreferencesKey("accent")] ?: 0xffefbb70.toInt(),
              wallpaper=p[stringPreferencesKey("wallpaper")].orEmpty(),
              mascot=p[stringPreferencesKey("mascot")].orEmpty(),
              motion=p[booleanPreferencesKey("motion")] ?: true,
-@@ -31,7 +33,7 @@ class SettingsRepository(private val context:Context) {
+@@ -31,7 +35,7 @@ class SettingsRepository(private val context:Context) {
              varied=p[booleanPreferencesKey("varied")] ?: true,elo=(p[intPreferencesKey("elo")] ?: (1350+legacy*15)).coerceIn(1350,2850),
              frequency=(p[intPreferencesKey("frequency")] ?: 100).coerceIn(0,100),depth=(p[intPreferencesKey("depth")] ?: 14).coerceIn(1,20),
              time=(p[intPreferencesKey("time")] ?: 500).coerceIn(100,2000),candidates=(p[intPreferencesKey("candidates")] ?: 1).coerceIn(1,3),
@@ -1340,20 +1510,22 @@ index 3f7ff70..2f9b570 100644
              outline=p[booleanPreferencesKey("outline")] ?: false,grid=p[booleanPreferencesKey("grid")] ?: false,
              evaluation=p[booleanPreferencesKey("evaluation")] ?: false,notation=p[booleanPreferencesKey("notation")] ?: false,
              hintOnly=p[booleanPreferencesKey("hintOnly")] ?: false,boardBlack=black,
-@@ -39,6 +41,8 @@ class SettingsRepository(private val context:Context) {
+@@ -39,6 +43,8 @@ class SettingsRepository(private val context:Context) {
              engineVersion=(p[intPreferencesKey("engineVersion")] ?: 11).coerceIn(1,19),
              queenOnly=p[booleanPreferencesKey("queenOnly")] ?: false,
              nightLimit=(p[intPreferencesKey("nightLimit")] ?: 0).coerceIn(0,100))
-+        return if(BuildConfig.IS_PRO)user else user.copy(candidates=1,depth=13,time=300,club=false,
++        return if(BuildConfig.IS_PRO)user else user.copy(club=false,
 +            adaptive=false,varied=false,nightLimit=0,wallpaper="",mascot="",iconSize=38,engineVersion=19)
      }
      val flow=context.settingsStore.data.map(::read)
      suspend fun migrate() { context.settingsStore.edit { p ->
-@@ -50,6 +54,10 @@ class SettingsRepository(private val context:Context) {
+@@ -50,6 +56,12 @@ class SettingsRepository(private val context:Context) {
      suspend fun update(change:(LensSettings)->LensSettings) { context.settingsStore.edit { p->write(p,change(read(p))) } }
      suspend fun save(s:LensSettings) { context.settingsStore.edit { write(it,s) } }
      private fun write(p:MutablePreferences,s:LensSettings) {
 +        p[booleanPreferencesKey("autoSide")]=s.autoSide
++        p[intPreferencesKey("mistakeRate")]=s.mistakeRate
++        p[booleanPreferencesKey("gambitPractice")]=s.gambitPractice
 +        p[stringPreferencesKey("font")]=s.font
 +        p[intPreferencesKey("dim")]=s.dim
 +        p[booleanPreferencesKey("ring")]=s.ring

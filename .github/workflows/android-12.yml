@@ -35,19 +35,19 @@ jobs:
           cd ChessLens
           patch -p1 < ../downloads/1.2/android/changes.patch
           python3 package-source.py
-      - name: Assemble both release variants
+      - name: Assemble Free with full engine settings
         working-directory: ChessLens
-        run: gradle --no-daemon :app:assembleFreeRelease :app:assembleProRelease
+        run: gradle --no-daemon :app:assembleFreeRelease
       - name: Prepare unsigned output for local signing
         run: |
           mkdir -p unsigned
-          for variant in free pro; do
+          for variant in free; do
             cp ChessLens/app/build/outputs/apk/$variant/release/*-unsigned.apk unsigned/$variant.apk
           done
           cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" unsigned/
           cd unsigned
           sha256sum *.apk > SHA256SUMS
-          for variant in free pro; do
+          for variant in free; do
             zstd -q --long=27 --patch-from=../base.apk "$variant.apk" -o "$variant.apk.zst"
           done
       - uses: actions/upload-artifact@v4
