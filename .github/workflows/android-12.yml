@@ -1,4 +1,4 @@
-name: Build ChessLens Android 1.2
+name: Build ChessLens Android 1.2.2 from public sources
 on:
   push:
     branches: [build/android-1.2]
@@ -34,28 +34,58 @@ jobs:
           unzip -p base.apk lib/arm64-v8a/libsf19.so > ChessLens/app/src/main/jniLibs/arm64-v8a/libsf19.so
           cd ChessLens
           patch -p1 < ../downloads/1.2/android/changes.patch
-          python3 package-source.py
-      - name: Assemble Free with full engine settings
-        working-directory: ChessLens
-        run: gradle --no-daemon :app:assembleFreeRelease
-      - name: Prepare unsigned output for local signing
+          python3 ../downloads/1.2/android/online/update.py
+      - name: Compile the public project for private signing
         run: |
-          mkdir -p unsigned
-          for variant in free; do
-            cp ChessLens/app/build/outputs/apk/$variant/release/*-unsigned.apk unsigned/$variant.apk
+          set -euo pipefail
+          mkdir -p packages return
+          for build in release preview; do
+            cd ChessLens
+            if [[ "$build" == preview ]]; then
+              python3 ../downloads/1.2/android/online/update.py --preview
+            fi
+            python3 package-source.py
+            gradle --no-daemon :app:assembleFreeRelease :app:assembleProRelease
+            cd ..
+            for variant in free pro; do
+              apk="$build-$variant.apk"
+              cp ChessLens/app/build/outputs/apk/$variant/release/*-unsigned.apk "packages/$apk"
+              zstd -q --long=27 --patch-from=base.apk "packages/$apk" -o "packages/$apk.zst"
+            done
           done
-          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" unsigned/
-          cd unsigned
-          sha256sum *.apk > SHA256SUMS
-          for variant in free; do
-            zstd -q --long=27 --patch-from=../base.apk "$variant.apk" -o "$variant.apk.zst"
-          done
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" packages/
+          ( cd packages && sha256sum *.apk apksigner.jar >SHA256SUMS && tar cf ../build.tar *.zst apksigner.jar SHA256SUMS )
+          openssl cms -encrypt -binary -aes-256-cbc -in build.tar -outform DER -out return/build.cms downloads/1.2/android/online/packaging.crt
+          sha256sum build.tar > return/digest
       - uses: actions/upload-artifact@v4
         with:
-          name: unsigned-android-1.2
-          path: |
-            unsigned/*.zst
-            unsigned/apksigner.jar
-            unsigned/SHA256SUMS
-          retention-days: 3
+          name: owner-build
+          path: return/
+          retention-days: 1
+          compression-level: 0
+      - name: Save pinned engine base in portable parts for offline packaging
+        run: split -d -b 30000000 base.apk base-part-
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-base-00
+          path: base-part-00
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-base-01
+          path: base-part-01
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-base-02
+          path: base-part-02
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-base-03
+          path: base-part-03
+          retention-days: 1
           compression-level: 0
