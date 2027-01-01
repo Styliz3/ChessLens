@@ -1,33 +1,57 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; form-action 'none'; connect-src 'self'">
-<title>Pro downloads · ChessLens</title><link rel="icon" href="icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' https://styliz3.github.io; connect-src 'self' https://chesslens-pro-downloads.aqua-lemon-7483.chatgpt.site; form-action 'self' https://chesslens-pro-downloads.aqua-lemon-7483.chatgpt.site; base-uri 'none'; object-src 'none'">
+<title>Pro downloads · ChessLens</title>
+<link rel="icon" href="https://styliz3.github.io/ChessLens/icon.png">
 <style>
-*{box-sizing:border-box}body{margin:auto;width:min(92%,920px);background:#101113;color:#f5f5f6;font:16px/1.55 system-ui;--mint:#efbb70;color-scheme:dark}
-header,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header{height:80px;border-bottom:1px solid #282a2d}a{color:var(--mint);text-underline-offset:4px}header a{text-decoration:none;font-size:14px}.brand{font-size:21px;font-weight:720;color:white}
-main{width:min(100%,590px);margin:clamp(35px,8vw,82px) auto}
-h1{font-size:clamp(36px,6vw,56px);letter-spacing:-.05em;line-height:1.1;margin:10px 0}p,small{color:#b7bac0}small{display:block;font-size:14px;margin:12px 0}
-section{background:#191a1d;border:1px solid #303236;padding:clamp(18px,4vw,30px);border-radius:20px;margin-top:28px}
-label{display:block;font-size:15px;font-weight:600;margin-bottom:16px}
-button,input,select{width:100%;font:16px system-ui;border-radius:10px;border:1px solid #3b3d42;padding:14px;margin-top:7px;background:#101113;color:inherit}
-button{background:var(--mint);color:#10231e;border:0;cursor:pointer;font-weight:680}
-button:disabled{opacity:.55}#status{margin:12px 0 0;font-size:15px}b{color:var(--mint);font-size:14px}footer{margin-top:24px;font-size:15px}
-</style></head>
-<body><header><a class="brand" href="./"><img src="icon.png" alt="" width="34" height="34">ChessLens</a><a href="./">Free downloads</a></header>
-<main><b>ChessLens Pro &nbsp; / &nbsp; 1.2</b><h1>Pro downloads</h1>
-<p>Compare moves, import a font and photo, and save three looks. Use your lifetime licence to unlock the download, then activate Pro online.</p>
-<section><label>Platform<select id="platform"><option value="pc">PC &amp; Mac · Chrome or Edge 1.2</option><option value="ios">iPhone &amp; iPad · Safari 1.2</option><option value="android12">Android · Pro 1.2 APK</option><option value="android">Android · Previous APK 1.0.5.9</option></select></label>
-<small id="help"></small>
-<div id="androidLink" hidden>
-<label>Private Android download link<input id="androidURL" type="password" maxlength="160" spellcheck="false" autocomplete="off" placeholder="Paste the link from the publisher"></label>
-<small>Need your link? <a href="https://discord.gg/zXYSpA6rD" rel="noreferrer">Request it privately</a>. Keep your licence private.</small></div>
-<div id="access"><label>Lifetime licence<input id="key" type="password" maxlength="48" autocomplete="off" spellcheck="false" placeholder="CLP-…"></label>
-<small>Your browser unlocks the file on this device. Your licence stays here and isn’t saved by this page.</small></div>
-<button id="go">Unlock download</button><progress hidden id="progress" max="100" value="0" style="accent-color:var(--mint);width:100%;margin-top:16px"></progress><p id="status" role="status" aria-live="polite"></p><a id="save" hidden style="font-weight:700">Save file</a>
-<noscript>Enable JavaScript to unlock your file.</noscript></section>
-<footer>Need help? <a href="https://discord.gg/zXYSpA6rD">Open a Discord support ticket</a>. Keep your licence private.</footer>
-</main><script src="pro-download.js?v=12-android2"></script></body></html>
-
+:root{color-scheme:dark;--ink:#f7f5f1;--muted:#b7b7bf;--gold:#edbc76;--rule:#333337;--surface:#191a1d}
+*{box-sizing:border-box}body{margin:0 auto;width:min(92%,960px);background:#101113;color:var(--ink);font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+header,.brand,.choices label,.meta,.between,#go,.secondary{display:flex;align-items:center}header,.between{justify-content:space-between}
+header{height:74px;border-bottom:1px solid #292a2d}a{color:var(--gold);text-underline-offset:4px}header a{text-decoration:none;font-size:14px}.brand{gap:9px;color:var(--ink);font-size:21px;font-weight:720;letter-spacing:-.7px}.brand span{color:var(--gold);font-size:13px;font-weight:650;letter-spacing:0;border-left:1px solid #4d4942;padding-left:9px}
+main{width:min(100%,555px);margin:clamp(24px,6vh,60px) auto 44px}h1{font-size:clamp(34px,6vw,48px);font-weight:710;line-height:1.13;letter-spacing:-.048em;margin:0 0 8px}p{margin:0 0 22px;color:var(--muted)}
+form{border:1px solid var(--rule);padding:clamp(15px,4vw,25px);background:var(--surface);border-radius:18px}
+fieldset{border:0;min-width:0;padding:0;margin:0 0 20px}legend,.input-label{font-size:14px;font-weight:620;padding:0;margin:0 0 8px;display:block}
+.choices{display:grid;gap:7px}.choices label{cursor:pointer;min-height:64px;border:1px solid #393a3f;border-radius:11px;padding:10px 13px;gap:12px;background:#131416;transition:border-color .15s}
+.choices label:hover{border-color:#7c7770}.choices label:has(input:checked){background:#26221d;border-color:#dda861}
+.choices input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--gold)}.meta{margin-left:auto;text-align:right;font-size:13px;color:#cfccd0;font-variant-numeric:tabular-nums;white-space:nowrap;display:block}
+strong{font-size:16px;font-weight:620;letter-spacing:-.02em}small{display:block;color:var(--muted);font-size:14px;line-height:1.43}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.68;cursor:progress}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ffe2b7;outline-offset:3px}
+#key{display:block;width:100%;border:1px solid #414248;color:var(--ink);background:#101113;border-radius:10px;padding:13px 14px;margin:0 0 9px}#key::placeholder{color:#98989f}
+#go,.secondary{border-radius:10px;justify-content:center;gap:9px;min-height:49px;font-weight:670;letter-spacing:-.01em;width:100%;border:0;padding:11px;margin-top:18px;text-decoration:none}
+#go{background:var(--gold);color:#251c12}#go:hover{background:#ffcd86}
+.secondary{background:#26282b;border:1px solid #47484c;color:var(--ink);margin:0}
+[hidden]{display:none!important}#status:empty{display:none}#status{margin:15px 0 0;font-size:15px;color:#a8e3c9}#status[data-error]{color:#ffbfa2}
+#options{display:flex;gap:9px;margin:12px 0 9px;flex-wrap:wrap}#options>*{flex:1 1 144px;font-size:15px}
+#install{margin:15px 1px 0}#install b{color:#dfdfe5}footer{margin-top:22px;font-size:14px;color:var(--muted)}footer a{color:var(--gold)}
+@media(max-width:480px){body{width:93%}header{height:62px}header a{font-size:13px}.brand{font-size:18px;gap:7px}.brand img{width:27px;height:27px}.choices label{gap:9px;padding:9px 10px}.choices small{font-size:13px}.meta{font-size:12px}strong{font-size:15px}.meta br{display:block}main{margin-top:26px}p{font-size:15px;margin-bottom:16px}footer{display:block!important}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="https://styliz3.github.io/ChessLens/"><img src="https://styliz3.github.io/ChessLens/icon.png" width="32" height="32" alt="">ChessLens <span>Pro</span></a><a href="https://styliz3.github.io/ChessLens/">Free downloads</a></header>
+<main>
+<h1>Pro downloads</h1>
+<p>Choose your device and enter your lifetime licence.</p>
+<form id="download" method="post" action="https://chesslens-pro-downloads.aqua-lemon-7483.chatgpt.site/download" autocomplete="off">
+<fieldset><legend>Platform</legend>
+<div class="choices">
+<label><input type="radio" name="platform" value="pc" checked><span><strong>PC &amp; Mac</strong><small>Chrome or Edge</small></span><span class="meta">1.2.2<br>ZIP · 2.9 MB</span></label>
+<label><input type="radio" name="platform" value="android"><span><strong>Android</strong><small>Android 10+ · ARM64</small></span><span class="meta">1.2<br>APK · 119 MB</span></label>
+<label><input type="radio" name="platform" value="ios"><span><strong>iPhone &amp; iPad</strong><small>Safari with Userscripts</small></span><span class="meta">1.2.2<br>ZIP · 4.4 MB</span></label>
+</div></fieldset>
+<label class="input-label" for="key">Lifetime licence</label>
+<input id="key" name="licence" type="password" maxlength="128" required spellcheck="false" autocorrect="off" autocomplete="off" placeholder="CLP-…" aria-describedby="privacy">
+<small id="privacy">The ChessLens download server checks your key over HTTPS. This doesn’t activate a device.</small>
+<button type="submit" id="go"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Unlock and download</span></button>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="ready" hidden>
+<div id="options"><a class="secondary" id="save" referrerpolicy="no-referrer">Download again</a><button type="button" class="secondary" id="saveAs" hidden>Save as…</button></div>
+<small id="tip">If your browser blocked the download, use the button above. It works for 15 minutes.</small>
+<small id="install"></small>
+</div>
+<noscript><small>Your download will start after the server verifies the licence.</small></noscript>
+</form>
+<footer class="between"><span>Need help? <a href="https://discord.gg/zXYSpA6rD" rel="noreferrer">Contact support</a></span><span>Keep your licence key private.</span></footer>
+</main><script src="pro-download.js?v=direct-122-1" defer></script></body></html>

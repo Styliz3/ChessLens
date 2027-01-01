@@ -40,12 +40,13 @@
     "sha256": "5a876ac2292d3f8cae76346698c1b453826eca7cefec33ecf5b23503b4b98ea5",
     "install": "updates-free-1.2"
   },
-  "iosPro": "1.2",
-  "pcPro": "1.2",
+  "iosPro": "1.2.2",
+  "pcPro": "1.2.2",
   "androidPro12": {
     "version": "1.2",
     "code": 120,
-    "distribution": "private-link",
-    "sha256": "9c085ee06600c9194fad5fcabc53ffae2e4c56a5a242bbe1d7837f57ce37468f"
+    "distribution": "licence",
+    "sha256": "9c085ee06600c9194fad5fcabc53ffae2e4c56a5a242bbe1d7837f57ce37468f",
+    "page": "https://styliz3.github.io/ChessLens/pro.html?platform=android"
   }
 }
